@@ -9,7 +9,7 @@ const DUREE_SESSION_MS = 30 * 86400000;
 const CLE_DEBUT = 'daa-session-debut';
 const CLE_PROFIL = 'daa-profil';
 
-/** « Agence Rabat Hassan II » → « agence-rabat-hassan-ii@domaine » */
+/** « Maârif 2 » → « maarif-2@domaine » (trois comptes par agence, numérotés 1 à 3) */
 export function emailDepuisIdentifiant(identifiant: string, domaine = DOMAINE_AUTH): string {
   const slug = identifiant
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -54,7 +54,7 @@ export async function connexion(identifiant: string, matricule: string): Promise
     if (error && /fetch|network/i.test(error.message)) {
       throw new Error('Connexion impossible sans réseau. La première connexion doit se faire en ligne.');
     }
-    throw new Error('Agence ou matricule incorrect.');
+    throw new Error('Identifiant ou matricule incorrect.');
   }
   const { data: p, error: e2 } = await supabase
     .from('profils').select('user_id, nom, agence, role').eq('user_id', data.user.id).single();

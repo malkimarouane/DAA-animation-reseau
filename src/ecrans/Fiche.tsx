@@ -35,7 +35,9 @@ export function Fiche({ showroom: s, reseau, onRetour, onDemarrer }: Props) {
       <button className="bk" onClick={onRetour}>← Réseau</button>
       <div className="card">
         <div className="ct">{nomShowroom(s)}</div>
+        {s.point_de_vente && <div className="cm">{s.point_de_vente}</div>}
         <div className="cm">{groupeAffiche(s)} · {s.ville}</div>
+        {s.adresse && <div className="cm">{s.adresse}</div>}
         <div className="chips" style={{ marginTop: 10 }}>
           <span className={`tag ${s.anime ? 'tv' : 'tg'}`}>{s.anime ? 'Site animé' : 'Non animé'}</span>
           <span className={`tag ${s.financeur === 'Aucun' ? 'tt' : 'tg'}`}>{s.financeur === 'Aucun' ? 'Sans financeur installé' : `Financeur : ${s.financeur}`}</span>

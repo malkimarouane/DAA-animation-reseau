@@ -77,7 +77,7 @@ interface LigneVisite {
 /** Brief §4.1 : référentiel complet (showrooms + contacts) en cache. */
 export async function rafraichirReferentiel(): Promise<void> {
   const [s, c, d, v] = await Promise.all([
-    supabase.from('showrooms').select('id, code, marque, zone, ville, lat, lng, anime, financeur, actif, groupes(nom)').eq('actif', true),
+    supabase.from('showrooms').select('id, code, marque, zone, point_de_vente, adresse, ville, lat, lng, anime, financeur, actif, groupes(nom)').eq('actif', true),
     supabase.from('contacts').select('id, showroom_id, nom, fonction').eq('actif', true),
     supabase.rpc('derniers_passages'),
     // RM-11 : la RLS ne renvoie que les visites de l'utilisateur

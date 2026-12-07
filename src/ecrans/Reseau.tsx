@@ -4,11 +4,14 @@ import { useState } from 'react';
 import type { Reseau as R } from '../lib/donnees';
 import { anciennete, BandeauSync, enRetard, groupeAffiche, nomShowroom, pluriel } from './commun';
 
-const VILLES = ['Toutes', 'Casablanca', 'Rabat', 'Tanger'] as const;
 const STATUTS = ['Tous', 'À relancer', 'Suivis', 'Sans financeur'] as const;
 
 export function Reseau({ reseau, onFiche }: { reseau: R; onFiche: (id: string) => void }) {
-  const [ville, setVille] = useState<(typeof VILLES)[number]>('Toutes');
+  // Villes présentes dans le référentiel, de la plus fournie à la moins fournie
+  const parVille = new Map<string, number>();
+  for (const s of reseau.showrooms) parVille.set(s.ville, (parVille.get(s.ville) ?? 0) + 1);
+  const VILLES = ['Toutes', ...[...parVille].sort((a, b) => b[1] - a[1]).map(([v]) => v)];
+  const [ville, setVille] = useState('Toutes');
   const [statut, setStatut] = useState<(typeof STATUTS)[number]>('Tous');
 
   const liste = reseau.showrooms

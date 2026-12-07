@@ -1,4 +1,7 @@
-// Crée un compte terrain : Identifiant = agence, Mot de passe = matricule.
+// Crée un compte terrain par l'API Admin (mot de passe de 6 caractères minimum).
+// Les comptes à matricule de 4 chiffres (3 par agence) se créent en SQL :
+//   select admin.creer_compte('<slug-agence>', <n° 1-3>, '<matricule>');
+// (schéma admin, non exposé à l'API ; voir migration agences_comptes).
 // Usage (poste d'administration, jamais dans le navigateur) :
 //   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/creer-compte.mjs "Agence Rabat Hassan II" A12345 "Nom Prénom" commercial
 import { createClient } from '@supabase/supabase-js';

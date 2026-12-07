@@ -38,7 +38,7 @@ export function Connexion({ onConnecte }: { onConnecte: (s: Session) => void }) 
         {erreur && <div className="lg-err">{erreur}</div>}
         <div className="lg-fd">
           <label className="lbl" htmlFor="lg-id">Identifiant</label>
-          <input className="inp" id="lg-id" name="username" placeholder="Agence" autoComplete="username"
+          <input className="inp" id="lg-id" name="username" placeholder="Agence et n° de compte (ex. Maârif 2)" autoComplete="username"
             autoCapitalize="characters" value={identifiant} onChange={(e) => setIdentifiant(e.target.value)} />
         </div>
         <div className="lg-fd">
@@ -48,7 +48,7 @@ export function Connexion({ onConnecte }: { onConnecte: (s: Session) => void }) 
               autoComplete="current-password" value={matricule} onChange={(e) => setMatricule(e.target.value)} />
             <button type="button" className="lg-eye" onClick={() => setVisible(!visible)}>{visible ? 'Masquer' : 'Afficher'}</button>
           </div>
-          <div className="lg-aide">Matricule du CCP ou de l'Animateur.</div>
+          <div className="lg-aide">Matricule à 4 chiffres remis par l'Animation Auto.</div>
         </div>
         <button className="btn bp" type="submit" style={{ marginTop: 22 }} disabled={envoi}>
           {envoi ? 'Connexion…' : 'Se connecter'}

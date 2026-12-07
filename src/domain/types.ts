@@ -1,7 +1,8 @@
 // Types du modèle. À remplacer par les types générés (`npm run types:supabase`)
 // une fois le projet Supabase créé ; les types ci-dessous en sont le miroir.
 
-export type Ville = 'Casablanca' | 'Rabat' | 'Tanger' | 'Autre';
+export type Ville = 'Casablanca' | 'Rabat' | 'Tanger' | 'Salé' | 'Témara' | 'Kénitra' | 'Tétouan' | 'Fès'
+  | 'Meknès' | 'Oujda' | 'Marrakech' | 'Agadir' | 'Laâyoune' | 'Autre';
 export type Financeur = 'DAA' | 'Captive' | 'Concurrent' | 'Aucun';
 export type Role = 'commercial' | 'animateur' | 'manager' | 'direction';
 
@@ -10,6 +11,9 @@ export interface Showroom {
   code: string;
   marque: string;
   zone: string;
+  /** Nom du point de vente (concession, succursale…) ; absent du référentiel de démonstration. */
+  point_de_vente?: string | null;
+  adresse?: string | null;
   ville: Ville;
   groupe: string | null;
   lat: number | null;

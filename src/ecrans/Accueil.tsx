@@ -19,7 +19,7 @@ export function Accueil({ reseau, onDemarrer }: { reseau: Reseau; onDemarrer: (i
 
   const recherche = q.trim().toLocaleLowerCase('fr');
   const base = recherche
-    ? lignes.filter(({ s }) => `${nomShowroom(s)} ${groupeAffiche(s)} ${s.ville} ${s.code}`.toLocaleLowerCase('fr').includes(recherche))
+    ? lignes.filter(({ s }) => `${nomShowroom(s)} ${s.point_de_vente ?? ''} ${groupeAffiche(s)} ${s.ville} ${s.code}`.toLocaleLowerCase('fr').includes(recherche))
     : retard;
 
   return (
@@ -38,7 +38,7 @@ export function Accueil({ reseau, onDemarrer }: { reseau: Reseau; onDemarrer: (i
         </div>
       </div>
       <div className="sect">Démarrer une visite</div>
-      <input className="inp" placeholder="Rechercher un showroom, un groupe, une ville…" value={q}
+      <input className="inp" placeholder="Rechercher une marque, un point de vente, une ville…" value={q}
         onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 9 }} />
       {!recherche && <div className="note" style={{ margin: '0 0 9px' }}>Priorité affichée : les points de vente en retard de passage.</div>}
       {!base.length && <div className="vide">Aucun point de vente ne correspond.</div>}

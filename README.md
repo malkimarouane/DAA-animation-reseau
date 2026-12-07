@@ -29,7 +29,10 @@ Le build de production (`npm run build`, Vercel) lit `.env.production` et se con
    Migrations et référentiel déjà appliqués le 7 déc. 2026 ; `supabase link --project-ref hczyognquxalajxbjwtz` pour la suite.
 2. `supabase db push` applique les nouvelles migrations de `supabase/migrations/`.
 3. Authentification : désactiver l'inscription publique et la confirmation d'e-mail.
-4. Créer les comptes : `node scripts/creer-compte.mjs "<agence>" <matricule> "<nom>" <rôle>`
+4. Comptes terrain : trois par agence, identifiant « <Agence> <n°> » (ex. « Maârif 2 »),
+   matricule à 4 chiffres. Création : `select admin.creer_compte('maarif', 2, '1234');` dans l'éditeur SQL.
+   La liste des 54 comptes du 7 déc. 2026 n'est PAS dans le dépôt (fichier privé du projet).
+   Ancienne méthode (mot de passe ≥ 6 caractères) : `node scripts/creer-compte.mjs "<agence>" <matricule> "<nom>" <rôle>`
    (clé `service_role`, depuis un poste d'administration uniquement).
 5. `npm run types:supabase` régénère les types.
 
@@ -39,6 +42,7 @@ Tests SQL sans Supabase (Postgres 15+ local) :
 psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261207224339_lot1_protocole.sql \
   -f supabase/migrations/20261207224345_droits_api.sql \
   -f supabase/migrations/20261207224435_durcissement.sql \
+  -f supabase/migrations/20261207225150_villes.sql -f supabase/migrations/20261207225201_agences_comptes.sql \
   -f supabase/seed.sql -f supabase/tests/lot1_regles.sql
 ```
 
