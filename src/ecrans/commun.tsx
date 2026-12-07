@@ -2,7 +2,11 @@ import type { Showroom } from '../domain/types';
 import { joursDepuis, SEUIL_COUVERTURE_J } from '../domain/reseau';
 import type { Reseau } from '../lib/donnees';
 
-export const nomShowroom = (s: Showroom) => `${s.marque} — ${s.zone}`;
+/** « Marque — quartier » ; à défaut de quartier connu, le nom du point de vente. */
+export const nomShowroom = (s: Showroom) => {
+  const lieu = s.zone && s.zone !== '—' ? s.zone : s.point_de_vente;
+  return lieu ? `${s.marque} — ${lieu}` : s.marque;
+};
 /** Villes du bassin d'une agence : Rabat et Témara partagent Rabat-Salé. */
 export function bassin(ville: string | null | undefined): string[] {
   if (!ville) return [];
