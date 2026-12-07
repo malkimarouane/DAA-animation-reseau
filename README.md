@@ -29,8 +29,9 @@ Le build de production (`npm run build`, Vercel) lit `.env.production` et se con
    Migrations et référentiel déjà appliqués le 7 déc. 2026 ; `supabase link --project-ref hczyognquxalajxbjwtz` pour la suite.
 2. `supabase db push` applique les nouvelles migrations de `supabase/migrations/`.
 3. Authentification : désactiver l'inscription publique et la confirmation d'e-mail.
-4. Comptes terrain : trois par agence, identifiant « <Agence> <n°> » (ex. « Maârif 2 »),
-   matricule à 4 chiffres. Création : `select admin.creer_compte('maarif', 2, '1234');` dans l'éditeur SQL.
+4. Comptes terrain : trois par agence. Connexion = agence choisie dans la liste (`src/domain/agences.ts`)
+   + matricule à 4 chiffres ; l'app essaie les comptes 1 à 3 de l'agence (le matricule désigne le bon).
+   Le matricule doit donc rester unique (contrainte `profils.matricule`). Création : `select admin.creer_compte('maarif', 2, '1234');` dans l'éditeur SQL.
    La liste des 54 comptes du 7 déc. 2026 n'est PAS dans le dépôt (fichier privé du projet).
    Ancienne méthode (mot de passe ≥ 6 caractères) : `node scripts/creer-compte.mjs "<agence>" <matricule> "<nom>" <rôle>`
    (clé `service_role`, depuis un poste d'administration uniquement).
