@@ -3,6 +3,13 @@ import { joursDepuis, SEUIL_COUVERTURE_J } from '../domain/reseau';
 import type { Reseau } from '../lib/donnees';
 
 export const nomShowroom = (s: Showroom) => `${s.marque} — ${s.zone}`;
+/** Villes du bassin d'une agence : Rabat et Témara partagent Rabat-Salé. */
+export function bassin(ville: string | null | undefined): string[] {
+  if (!ville) return [];
+  if (ville === 'Rabat' || ville === 'Témara' || ville === 'Salé') return ['Rabat', 'Salé', 'Témara'];
+  return [ville];
+}
+
 export const groupeAffiche = (s: Showroom) => s.groupe ?? 'Indépendant';
 
 export function mmss(secondes: number): string {

@@ -35,6 +35,8 @@ export interface Profil {
   nom: string;
   agence: string;
   role: Role;
+  /** Ville de l'agence : ses points de vente passent en tête de liste. */
+  ville?: string | null;
 }
 
 export type NumeroGeste = 1 | 2 | 3 | 4 | 5;

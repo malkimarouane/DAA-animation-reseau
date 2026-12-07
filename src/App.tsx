@@ -78,7 +78,7 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
   } else if (showroomFiche) {
     corps = <Fiche showroom={showroomFiche} reseau={reseau} onRetour={() => setFiche(null)} onDemarrer={demarrer} />;
   } else if (onglet === 'visite') {
-    corps = <Accueil reseau={reseau} onDemarrer={demarrer} />;
+    corps = <Accueil reseau={reseau} ville={session.profil.ville} onDemarrer={demarrer} />;
   } else {
     corps = <Reseau reseau={reseau} onFiche={setFiche} />;
   }

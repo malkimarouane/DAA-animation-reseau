@@ -4,17 +4,21 @@
 import { useMemo, useState } from 'react';
 import { memeJour } from '../domain/reseau';
 import type { Reseau } from '../lib/donnees';
-import { anciennete, BandeauSync, enRetard, groupeAffiche, nomShowroom } from './commun';
+import { anciennete, bassin, BandeauSync, enRetard, groupeAffiche, nomShowroom } from './commun';
 
-export function Accueil({ reseau, onDemarrer }: { reseau: Reseau; onDemarrer: (id: string) => void }) {
+export function Accueil({ reseau, ville, onDemarrer }: { reseau: Reseau; ville?: string | null; onDemarrer: (id: string) => void }) {
   const [q, setQ] = useState('');
   const maintenant = new Date();
 
   const lignes = useMemo(() => reseau.showrooms.map((s) => ({ s, j: anciennete(reseau, s) })), [reseau]);
+  const chezSoi = new Set(bassin(ville));
+  const horsBassin = (v: string) => (chezSoi.size && !chezSoi.has(v) ? 1 : 0);
   const retard = lignes
     .filter((l) => enRetard(l.j))
-    // jamais visités d'abord, puis du plus ancien au plus récent
-    .sort((a, b) => (b.j ?? Infinity) - (a.j ?? Infinity) || a.s.code.localeCompare(b.s.code));
+    // la ville de l'agence d'abord, puis jamais visités, puis du plus ancien au plus récent
+    .sort((a, b) => horsBassin(a.s.ville) - horsBassin(b.s.ville)
+      || (b.j ?? Infinity) - (a.j ?? Infinity) || a.s.code.localeCompare(b.s.code));
+  const aRelancer = retard.filter((l) => !horsBassin(l.s.ville)).length;
   const duJour = reseau.visites.filter((v) => memeJour(v.debut_at, maintenant)).length;
 
   const recherche = q.trim().toLocaleLowerCase('fr');
@@ -33,8 +37,8 @@ export function Accueil({ reseau, onDemarrer }: { reseau: Reseau; onDemarrer: (i
       <div className="kpis">
         <div className="kpi"><div className="kv">{duJour}</div><div className="kl">visites consignées</div></div>
         <div className="kpi">
-          <div className={`kv${retard.length > 10 ? ' w' : ''}`}>{retard.length}</div>
-          <div className="kl">sites sans passage depuis 30 jours</div>
+          <div className={`kv${aRelancer > 10 ? ' w' : ''}`}>{aRelancer}</div>
+          <div className="kl">{chezSoi.size ? `sites de ${ville} sans passage depuis 30 jours` : 'sites sans passage depuis 30 jours'}</div>
         </div>
       </div>
       <div className="sect">Démarrer une visite</div>

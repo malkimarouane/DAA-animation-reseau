@@ -57,12 +57,13 @@ export async function connexion(identifiant: string, matricule: string): Promise
     throw new Error('Identifiant ou matricule incorrect.');
   }
   const { data: p, error: e2 } = await supabase
-    .from('profils').select('user_id, nom, agence, role').eq('user_id', data.user.id).single();
+    .from('profils').select('user_id, nom, agence, role, agences(ville)').eq('user_id', data.user.id).single();
   if (e2 || !p) {
     await supabase.auth.signOut();
     throw new Error("Compte sans profil. Contactez l'Animation Auto.");
   }
-  return ouvrirSession(p as Profil);
+  const { agences, ...profil } = p as unknown as Profil & { agences: { ville: string } | null };
+  return ouvrirSession({ ...profil, ville: agences?.ville ?? null });
 }
 
 export async function deconnexion(): Promise<void> {

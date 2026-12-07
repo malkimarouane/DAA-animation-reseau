@@ -72,5 +72,8 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 
 ## Déploiement
 
-Vercel : importer le dépôt, framework Vite, variables lues dans `.env.production`
-(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_AUTH_DOMAINE`), surchargeables dans Vercel. Préproduction sur branche, production sur `main`.
+Vercel : importer le dépôt (framework Vite détecté, `npm run build`, sortie `dist`). Aucune variable
+à saisir : `.env.production` fournit l'URL Supabase et la clé publishable. Chaque branche poussée
+obtient une URL de prévisualisation ; la production suit `main`. Les URL de prévisualisation sont
+protégées par la connexion Vercel par défaut (Settings > Deployment Protection) : à désactiver pour
+un test sur le téléphone d'un commercial.
