@@ -6,7 +6,9 @@ le protocole en cinq gestes, y compris sans réseau.
 
 **Lot 1 — Le protocole** : authentification, référentiel en cache, écran de visite,
 clôture, stockage hors ligne et synchronisation, fiche showroom en lecture.
-Le pilotage (lot 2) et les outils (lot 3) ne sont pas commencés.
+**Lot 2 — Le pilotage** : tableau de bord direction (onglet Pilotage, rôles `manager` et `direction`),
+couverture par ville et par groupe, alertes 30 jours (RM-07) et passage annoncé échu (RM-08), export CSV mensuel.
+Les outils (lot 3) ne sont pas commencés.
 
 Le brief de développement fait foi pour la logique : [`docs/BRIEF-DEV.md`](docs/BRIEF-DEV.md).
 
@@ -44,8 +46,22 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
   -f supabase/migrations/20261207224345_droits_api.sql \
   -f supabase/migrations/20261207224435_durcissement.sql \
   -f supabase/migrations/20261207225150_villes.sql -f supabase/migrations/20261207225201_agences_comptes.sql \
-  -f supabase/seed.sql -f supabase/tests/lot1_regles.sql
+  -f supabase/migrations/20261208000000_lot2_pilotage.sql \
+  -f supabase/seed.sql -f supabase/tests/lot1_regles.sql -f supabase/tests/lot2_pilotage.sql
 ```
+
+## Pilotage (lot 2)
+
+- RPC `pilotage(p_jours)` : un appel rend tout le tableau de bord (30, 90 jours ou `null` = depuis le lancement).
+  Formules du brief §7, fuseau Africa/Casablanca, bornes incluses. Couverture : vue matérialisée `kpi.kpi_couverture`
+  (schéma `kpi` non exposé à l'API), dénominateur = showrooms **actifs** du périmètre.
+- Recalcul (vue + alertes) toutes les heures par pg_cron et à la fin de chaque transaction qui enregistre une visite.
+- RPC `export_visites(debut, fin)` : une ligne par visite ; le CSV (UTF-8 avec BOM, `;`) est assemblé dans l'application.
+- Comptes de pilotage : « Direction Animation Auto » dans la liste (groupe Siège) + matricule.
+  Création : `select admin.creer_compte_pilotage(1, '<matricule>', '<nom>', 'direction');` (→ `direction-1@…`).
+- Hors connexion, le dernier tableau reçu reste affiché avec sa date.
+- Tests SQL : ajouter `-f supabase/migrations/20261208000000_lot2_pilotage.sql` et `-f supabase/tests/lot2_pilotage.sql`
+  à la commande ci-dessus (recette : couverture calculée = calcul manuel).
 
 ## Hors ligne
 
@@ -65,10 +81,10 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 | RM-03, RM-04 | `gestePeutEtreRealise` + contrôle serveur |
 | RM-05 | `src/domain/reseau.ts` (`evaluerPresence`) : seuls `presence_geo` et `distance_m` sont stockés |
 | RM-06 | `estCouvert` (jours calendaires, fuseau Africa/Casablanca) |
-| RM-07, RM-08 | lot 2 (table `alertes` déjà créée) |
+| RM-07, RM-08 | `kpi.conditions_alertes()` / `kpi.actualiser_alertes()` (migration lot 2), recalcul horaire (pg_cron) et après chaque visite ; miroir `src/domain/pilotage.ts` |
 | RM-09 | index `contacts_nom_normalise` + fusion dans la RPC et en local |
 | RM-10 | triggers `*_immuables`, aucune politique update/delete |
-| RM-11 | RLS `visites_*` ; `derniers_passages()` n'expose que la date, sans auteur |
+| RM-11 | RLS `visites_*` ; `derniers_passages()` n'expose que la date, sans auteur ; RPC `pilotage` et `export_visites` refusées hors manager/direction, onglet masqué |
 | RM-12 | confirmation à la clôture dans `Protocole.tsx` |
 
 ## Déploiement

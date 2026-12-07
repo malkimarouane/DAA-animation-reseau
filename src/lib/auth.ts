@@ -4,7 +4,7 @@
 import type { Profil } from '../domain/types';
 import { DOMAINE_AUTH, supabase, supabaseConfigure } from './supabase';
 import { effacerTout } from './stockage';
-import { AGENCES, COMPTES_PAR_AGENCE } from '../domain/agences';
+import { AGENCES, COMPTES_PAR_AGENCE, PILOTAGE } from '../domain/agences';
 
 const DUREE_SESSION_MS = 30 * 86400000;
 const CLE_DEBUT = 'daa-session-debut';
@@ -46,11 +46,11 @@ function ouvrirSession(profil: Profil): Session {
  *  Aucune liste de matricules n'est exposée ; chaque essai compte dans la limite
  *  de tentatives de Supabase Auth (protection contre les essais en série). */
 export async function connexion(agence: string, matricule: string): Promise<Session> {
-  const a = AGENCES.find((x) => x.slug === agence);
+  const a = [...AGENCES, PILOTAGE].find((x) => x.slug === agence);
   if (!a) throw new Error('Choisissez votre agence dans la liste.');
   if (!supabaseConfigure) {
     // Mode démonstration : aucun serveur, aucun contrôle — tout reste sur le téléphone
-    return ouvrirSession({ user_id: '00000000-0000-4000-8000-000000000000', nom: 'Démonstration', agence: a.libelle, role: 'commercial', ville: a.ville });
+    return ouvrirSession({ user_id: '00000000-0000-4000-8000-000000000000', nom: 'Démonstration', agence: a.libelle, role: a === PILOTAGE ? 'direction' : 'commercial', ville: a.ville });
   }
   let userId: string | null = null;
   for (let n = 1; n <= COMPTES_PAR_AGENCE; n++) {

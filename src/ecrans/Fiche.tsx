@@ -22,9 +22,11 @@ interface Props {
   reseau: Reseau;
   onRetour: () => void;
   onDemarrer: (id: string) => void;
+  /** Libellé du lien de retour : « Réseau » ou « Pilotage ». */
+  retour?: string;
 }
 
-export function Fiche({ showroom: s, reseau, onRetour, onDemarrer }: Props) {
+export function Fiche({ showroom: s, reseau, onRetour, onDemarrer, retour = 'Réseau' }: Props) {
   const j = anciennete(reseau, s);
   const contacts = reseau.contacts.filter((c) => c.showroom_id === s.id).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   const visites = reseau.visites.filter((v) => v.showroom_id === s.id);
@@ -32,7 +34,7 @@ export function Fiche({ showroom: s, reseau, onRetour, onDemarrer }: Props) {
 
   return (
     <>
-      <button className="bk" onClick={onRetour}>← Réseau</button>
+      <button className="bk" onClick={onRetour}>← {retour}</button>
       <div className="card">
         <div className="ct">{nomShowroom(s)}</div>
         {s.point_de_vente && <div className="cm">{s.point_de_vente}</div>}

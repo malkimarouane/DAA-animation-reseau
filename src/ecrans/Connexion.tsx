@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { connexion, type Session } from '../lib/auth';
-import { AGENCES } from '../domain/agences';
+import { AGENCES, PILOTAGE } from '../domain/agences';
 
 const CLE_AGENCE = 'daa-derniere-agence';
 const CASA = AGENCES.filter((a) => a.ville === 'Casablanca');
@@ -53,6 +53,9 @@ export function Connexion({ onConnecte }: { onConnecte: (s: Session) => void }) 
             </optgroup>
             <optgroup label="Autres villes">
               {AUTRES.map((a) => <option key={a.slug} value={a.slug}>{a.libelle}</option>)}
+            </optgroup>
+            <optgroup label="Siège">
+              <option value={PILOTAGE.slug}>{PILOTAGE.libelle}</option>
             </optgroup>
           </select>
         </div>

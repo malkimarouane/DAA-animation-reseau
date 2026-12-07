@@ -9,9 +9,14 @@ import { Entete } from './ecrans/Entete';
 import { Fiche } from './ecrans/Fiche';
 import { Protocole } from './ecrans/Protocole';
 import { Reseau } from './ecrans/Reseau';
+import { Pilotage } from './ecrans/Pilotage';
 import { nouvelleVisite } from './domain/protocole';
 
 const CLE_VISITE = 'daa-visite-en-cours';
+
+const ONGLETS: readonly (readonly [Onglet, string, string])[] = [
+  ['visite', '◎', 'Visite'], ['reseau', '▤', 'Réseau'], ['pilotage', '◫', 'Pilotage'],
+];
 
 export function App() {
   const [session, setSession] = useState<Session | null>(() => sessionLocale());
@@ -19,11 +24,16 @@ export function App() {
   return <Application session={session} onDeconnecte={() => setSession(null)} />;
 }
 
-type Onglet = 'visite' | 'reseau';
+type Onglet = 'visite' | 'reseau' | 'pilotage';
+
+/** RM-11 : le pilotage agrégé est réservé aux rôles manager et direction. */
+const accesPilotage = (role: string) => role === 'manager' || role === 'direction';
 
 function Application({ session, onDeconnecte }: { session: Session; onDeconnecte: () => void }) {
   const reseau = useReseau(session.user_id);
-  const [onglet, setOnglet] = useState<Onglet>('visite');
+  const pilotage = accesPilotage(session.profil.role);
+  // la direction arrive sur le pilotage ; le terrain sur la liste des visites (§8.1)
+  const [onglet, setOnglet] = useState<Onglet>(session.profil.role === 'direction' ? 'pilotage' : 'visite');
   const [fiche, setFiche] = useState<string | null>(null);
   const [flash, setFlash] = useState('');
   // la visite en cours survit à un rechargement ou à une fermeture de l'application
@@ -76,9 +86,12 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
       />
     );
   } else if (showroomFiche) {
-    corps = <Fiche showroom={showroomFiche} reseau={reseau} onRetour={() => setFiche(null)} onDemarrer={demarrer} />;
+    corps = <Fiche showroom={showroomFiche} reseau={reseau} onRetour={() => setFiche(null)} onDemarrer={demarrer}
+      retour={onglet === 'pilotage' ? 'Pilotage' : 'Réseau'} />;
   } else if (onglet === 'visite') {
     corps = <Accueil reseau={reseau} ville={session.profil.ville} onDemarrer={demarrer} />;
+  } else if (onglet === 'pilotage' && pilotage) {
+    corps = <Pilotage onFiche={setFiche} />;
   } else {
     corps = <Reseau reseau={reseau} onFiche={setFiche} />;
   }
@@ -94,7 +107,7 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
       </div>
       {navigation && (
         <nav className="nav">
-          {([['visite', '◎', 'Visite'], ['reseau', '▤', 'Réseau']] as const).map(([k, i, l]) => (
+          {ONGLETS.filter(([k]) => k !== 'pilotage' || pilotage).map(([k, i, l]) => (
             <button key={k} className={onglet === k ? 'on' : ''} onClick={() => setOnglet(k)}>
               <span className="ni">{i}</span>{l}
             </button>

@@ -76,13 +76,17 @@ interface LigneVisite {
 
 /** Brief §4.1 : référentiel complet (showrooms + contacts) en cache. */
 export async function rafraichirReferentiel(): Promise<void> {
+  const { data: sess } = await supabase.auth.getSession();
+  const moi = sess.session?.user.id ?? '';
   const [s, c, d, v] = await Promise.all([
     supabase.from('showrooms').select('id, code, marque, zone, point_de_vente, adresse, ville, lat, lng, anime, financeur, actif, groupes(nom)').eq('actif', true),
     supabase.from('contacts').select('id, showroom_id, nom, fonction').eq('actif', true),
     supabase.rpc('derniers_passages'),
-    // RM-11 : la RLS ne renvoie que les visites de l'utilisateur
+    // RM-11 : la RLS ne renvoie au terrain que ses visites ; manager et direction
+    // lisent tout, on ne met donc en cache que les visites de l'utilisateur.
     supabase.from('visites')
       .select('id, showroom_id, user_id, debut_at, fin_at, motif, conforme, presence_geo, distance_m, visite_gestes(geste, realise, motif_echec, payload), verbatims(contenu, attentes)')
+      .eq('user_id', moi)
       .gte('debut_at', new Date(Date.now() - 180 * 86400000).toISOString())
       .order('debut_at', { ascending: false }),
   ]);
