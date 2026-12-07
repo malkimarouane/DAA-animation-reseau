@@ -2,7 +2,7 @@
 -- Lot 1 — Droits d'accès à l'API (Data API)
 -- Le projet Supabase est créé SANS « Grant API access to new tables
 -- automatically » : aucune table n'est exposée tant qu'on ne l'accorde pas
--- ici. Les droits SQL ouvrent la porte, la RLS (migration 000001) décide
+-- ici. Les droits SQL ouvrent la porte, la RLS (migration lot1_protocole) décide
 -- ensuite ligne par ligne. anon n'a accès à rien.
 -- ═════════════════════════════════════════════════════════════════════
 

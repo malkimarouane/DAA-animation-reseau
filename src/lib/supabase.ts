@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const cle = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Clé publishable (sb_publishable_…) ; l'ancienne clé anon reste acceptée.
+const cle = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
 
 export const supabaseConfigure = Boolean(url && cle);
 

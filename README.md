@@ -19,12 +19,15 @@ npm test           # règles de clôture, présence, couverture, file hors ligne
 npm run build
 ```
 
-Avec Supabase : copier `.env.example` en `.env.local` et renseigner l'URL et la clé `anon`.
+`npm run dev` tourne en mode démonstration ; pour le brancher au vrai projet, copier `.env.example` en `.env.local`.
+Le build de production (`npm run build`, Vercel) lit `.env.production` et se connecte au projet Supabase.
 
 ## Supabase
 
-1. Créer le projet (région Europe), puis `supabase link --project-ref <ref>`.
-2. `supabase db push` applique `supabase/migrations/` ; exécuter `supabase/seed.sql` pour le référentiel.
+1. Projet : `daa-animation-reseau` (ref `hczyognquxalajxbjwtz`, organisation gratuite « DAA Animation réseau », eu-north-1).
+   Créé sans droits API automatiques et avec RLS automatique : les droits sont accordés par la migration `droits_api`.
+   Migrations et référentiel déjà appliqués le 7 déc. 2026 ; `supabase link --project-ref hczyognquxalajxbjwtz` pour la suite.
+2. `supabase db push` applique les nouvelles migrations de `supabase/migrations/`.
 3. Authentification : désactiver l'inscription publique et la confirmation d'e-mail.
 4. Créer les comptes : `node scripts/creer-compte.mjs "<agence>" <matricule> "<nom>" <rôle>`
    (clé `service_role`, depuis un poste d'administration uniquement).
@@ -33,8 +36,9 @@ Avec Supabase : copier `.env.example` en `.env.local` et renseigner l'URL et la 
 Tests SQL sans Supabase (Postgres 15+ local) :
 
 ```bash
-psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261207000001_lot1_protocole.sql \
-  -f supabase/migrations/20261207000002_droits_api.sql \
+psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261207224339_lot1_protocole.sql \
+  -f supabase/migrations/20261207224345_droits_api.sql \
+  -f supabase/migrations/20261207224435_durcissement.sql \
   -f supabase/seed.sql -f supabase/tests/lot1_regles.sql
 ```
 
@@ -64,5 +68,5 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 
 ## Déploiement
 
-Vercel : importer le dépôt, framework Vite, variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
-`VITE_AUTH_DOMAINE`. Préproduction sur branche, production sur `main`.
+Vercel : importer le dépôt, framework Vite, variables lues dans `.env.production`
+(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_AUTH_DOMAINE`), surchargeables dans Vercel. Préproduction sur branche, production sur `main`.
