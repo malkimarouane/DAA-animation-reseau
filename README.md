@@ -34,6 +34,7 @@ Tests SQL sans Supabase (Postgres 15+ local) :
 
 ```bash
 psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261207000001_lot1_protocole.sql \
+  -f supabase/migrations/20261207000002_droits_api.sql \
   -f supabase/seed.sql -f supabase/tests/lot1_regles.sql
 ```
 
