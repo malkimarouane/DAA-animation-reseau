@@ -1,3 +1,67 @@
 # Animation du réseau — DAR AL AMANE
 
-PWA de suivi de l'animation du réseau automobile. Le code arrive par pull request, lot par lot.
+Application mobile (PWA) de suivi de l'animation du réseau automobile de DAR AL AMANE.
+Le commercial consigne chaque passage en showroom en moins de deux minutes, en déroulant
+le protocole en cinq gestes, y compris sans réseau.
+
+**Lot 1 — Le protocole** : authentification, référentiel en cache, écran de visite,
+clôture, stockage hors ligne et synchronisation, fiche showroom en lecture.
+Le pilotage (lot 2) et les outils (lot 3) ne sont pas commencés.
+
+Le brief de développement fait foi pour la logique : [`docs/BRIEF-DEV.md`](docs/BRIEF-DEV.md).
+
+## Démarrer
+
+```bash
+npm install
+npm run dev        # sans .env : mode démonstration (29 showrooms embarqués, rien n'est envoyé)
+npm test           # règles de clôture, présence, couverture, file hors ligne
+npm run build
+```
+
+Avec Supabase : copier `.env.example` en `.env.local` et renseigner l'URL et la clé `anon`.
+
+## Supabase
+
+1. Créer le projet (région Europe), puis `supabase link --project-ref <ref>`.
+2. `supabase db push` applique `supabase/migrations/` ; exécuter `supabase/seed.sql` pour le référentiel.
+3. Authentification : désactiver l'inscription publique et la confirmation d'e-mail.
+4. Créer les comptes : `node scripts/creer-compte.mjs "<agence>" <matricule> "<nom>" <rôle>`
+   (clé `service_role`, depuis un poste d'administration uniquement).
+5. `npm run types:supabase` régénère les types.
+
+Tests SQL sans Supabase (Postgres 15+ local) :
+
+```bash
+psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261207000001_lot1_protocole.sql \
+  -f supabase/seed.sql -f supabase/tests/lot1_regles.sql
+```
+
+## Hors ligne
+
+- L'application entière est mise en cache par le service worker : elle s'ouvre en mode avion.
+- Référentiel (showrooms, contacts, derniers passages) en IndexedDB, rafraîchi à chaque synchronisation.
+- Une visite clôturée est d'abord écrite sur le téléphone (`pending`), puis envoyée par la RPC
+  `enregistrer_visite` au retour du réseau, à l'ouverture et au retour au premier plan.
+- La RPC est idempotente (identifiant généré par le téléphone) : un renvoi ne duplique ni n'écrase rien.
+- Une visite refusée par le serveur reste sur le téléphone, signalée par un bandeau.
+- La visite en cours de saisie survit à la fermeture de l'application.
+
+## Règles de gestion (brief §6)
+
+| Réf | Où |
+|---|---|
+| RM-01, RM-02 | `src/domain/protocole.ts` (`peutCloturer`, `estConforme`) et recalcul serveur dans `enregistrer_visite` |
+| RM-03, RM-04 | `gestePeutEtreRealise` + contrôle serveur |
+| RM-05 | `src/domain/reseau.ts` (`evaluerPresence`) : seuls `presence_geo` et `distance_m` sont stockés |
+| RM-06 | `estCouvert` (jours calendaires, fuseau Africa/Casablanca) |
+| RM-07, RM-08 | lot 2 (table `alertes` déjà créée) |
+| RM-09 | index `contacts_nom_normalise` + fusion dans la RPC et en local |
+| RM-10 | triggers `*_immuables`, aucune politique update/delete |
+| RM-11 | RLS `visites_*` ; `derniers_passages()` n'expose que la date, sans auteur |
+| RM-12 | confirmation à la clôture dans `Protocole.tsx` |
+
+## Déploiement
+
+Vercel : importer le dépôt, framework Vite, variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
+`VITE_AUTH_DOMAINE`. Préproduction sur branche, production sur `main`.

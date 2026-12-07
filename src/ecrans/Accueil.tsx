@@ -1,0 +1,57 @@
+// §8.1 — l'écran d'ouverture n'est pas un tableau de bord : c'est la liste
+// des points de vente en retard de passage, triée par ancienneté.
+
+import { useMemo, useState } from 'react';
+import { memeJour } from '../domain/reseau';
+import type { Reseau } from '../lib/donnees';
+import { anciennete, BandeauSync, enRetard, groupeAffiche, nomShowroom } from './commun';
+
+export function Accueil({ reseau, onDemarrer }: { reseau: Reseau; onDemarrer: (id: string) => void }) {
+  const [q, setQ] = useState('');
+  const maintenant = new Date();
+
+  const lignes = useMemo(() => reseau.showrooms.map((s) => ({ s, j: anciennete(reseau, s) })), [reseau]);
+  const retard = lignes
+    .filter((l) => enRetard(l.j))
+    // jamais visités d'abord, puis du plus ancien au plus récent
+    .sort((a, b) => (b.j ?? Infinity) - (a.j ?? Infinity) || a.s.code.localeCompare(b.s.code));
+  const duJour = reseau.visites.filter((v) => memeJour(v.debut_at, maintenant)).length;
+
+  const recherche = q.trim().toLocaleLowerCase('fr');
+  const base = recherche
+    ? lignes.filter(({ s }) => `${nomShowroom(s)} ${groupeAffiche(s)} ${s.ville} ${s.code}`.toLocaleLowerCase('fr').includes(recherche))
+    : retard;
+
+  return (
+    <>
+      <BandeauSync reseau={reseau} />
+      <div className="card">
+        <div className="ct">Chaque signature est une animation</div>
+        <div className="cm">Vous vous déplacez déjà pour faire signer le contrat. Cinq gestes, une quinzaine de minutes, et le passage compte dans la couverture du réseau.</div>
+      </div>
+      <div className="sect">Aujourd'hui</div>
+      <div className="kpis">
+        <div className="kpi"><div className="kv">{duJour}</div><div className="kl">visites consignées</div></div>
+        <div className="kpi">
+          <div className={`kv${retard.length > 10 ? ' w' : ''}`}>{retard.length}</div>
+          <div className="kl">sites sans passage depuis 30 jours</div>
+        </div>
+      </div>
+      <div className="sect">Démarrer une visite</div>
+      <input className="inp" placeholder="Rechercher un showroom, un groupe, une ville…" value={q}
+        onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 9 }} />
+      {!recherche && <div className="note" style={{ margin: '0 0 9px' }}>Priorité affichée : les points de vente en retard de passage.</div>}
+      {!base.length && <div className="vide">Aucun point de vente ne correspond.</div>}
+      {base.slice(0, 12).map(({ s, j }) => (
+        <button key={s.id} className="it" onClick={() => onDemarrer(s.id)}>
+          <span className={`pt ${enRetard(j) ? 'pt2' : 'pv'}`} />
+          <span>
+            <span className="itt">{nomShowroom(s)}</span>
+            <span className="its">{groupeAffiche(s)} · {s.ville}</span>
+          </span>
+          <span className="itr"><span className="its">{j === null ? 'jamais visité' : j === 0 ? "aujourd'hui" : `il y a ${j} j`}</span></span>
+        </button>
+      ))}
+    </>
+  );
+}
