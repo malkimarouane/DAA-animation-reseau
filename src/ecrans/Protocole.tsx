@@ -11,6 +11,7 @@ import { evaluerPresence, memeJour } from '../domain/reseau';
 import type { Contact, EtatGestes, NumeroGeste, Showroom, VisiteCloturee, VisiteEnCours, VisiteLocale } from '../domain/types';
 import { dateFR, groupeAffiche, mmss, nomShowroom, pluriel } from './commun';
 import { Dialogue } from './Dialogue';
+import { Simulateur } from './Outils';
 
 interface Props {
   visite: VisiteEnCours;
@@ -28,6 +29,8 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
   const [geo, setGeo] = useState<{ ok: boolean; texte: string } | null>(null);
   const [dialogue, setDialogue] = useState<'abandon' | 'doublon' | null>(null);
   const [envoi, setEnvoi] = useState(false);
+  // lot 3 : le simulateur s'ouvre par-dessus la visite, sans la perdre (geste 3)
+  const [simulateur, setSimulateur] = useState(false);
 
   useEffect(() => {
     const maj = () => setSecondes(Math.max(0, Math.floor((Date.now() - Date.parse(visite.debut_at)) / 1000)));
@@ -89,10 +92,23 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
   const panneaux: Record<NumeroGeste, ReactNode> = {
     1: <Geste1 s={s} connus={contactsConnus} saisir={saisir} />,
     2: <Geste2 s={s} saisir={saisir} />,
-    3: <Geste3 s={s} saisir={saisir} />,
+    3: <Geste3 s={s} saisir={saisir} onSimulateur={() => { setSimulateur(true); window.scrollTo(0, 0); }} />,
     4: <Geste4 s={s} saisir={saisir} />,
     5: <Geste5 s={s} saisir={saisir} />,
   };
+
+  if (simulateur) {
+    return (
+      <>
+        <button className="bk" onClick={() => setSimulateur(false)}>← Retour à la visite</button>
+        <Simulateur />
+        <button className="btn bp" style={{ marginTop: 12 }} onClick={() => {
+          saisir((e) => ({ ...e, g3: { ...e.g3, demos: e.g3.demos + 1 } }));
+          setSimulateur(false);
+        }}>Compter cette simulation et revenir</button>
+      </>
+    );
+  }
 
   return (
     <>
@@ -232,7 +248,7 @@ function Geste2({ s, saisir }: { s: EtatGestes; saisir: Saisir }) {
   );
 }
 
-function Geste3({ s, saisir }: { s: EtatGestes; saisir: Saisir }) {
+function Geste3({ s, saisir, onSimulateur }: { s: EtatGestes; saisir: Saisir; onSimulateur: () => void }) {
   const demos = (d: number) => saisir((e) => ({ ...e, g3: { ...e.g3, demos: Math.max(0, e.g3.demos + d) } }));
   return (
     <>
@@ -247,6 +263,7 @@ function Geste3({ s, saisir }: { s: EtatGestes; saisir: Saisir }) {
         onChange={(e) => { const m = e.target.value; saisir((x) => ({ ...x, g3: { ...x.g3, modele: m } })); }} />
       {/* RM-04 */}
       <div className="note">Simulez sur un véhicule du showroom, jamais sur un exemple générique.</div>
+      <button className="btn bs" style={{ marginTop: 11 }} onClick={onSimulateur}>Ouvrir le simulateur</button>
     </>
   );
 }

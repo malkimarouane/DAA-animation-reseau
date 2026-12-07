@@ -10,21 +10,29 @@ import { Fiche } from './ecrans/Fiche';
 import { Protocole } from './ecrans/Protocole';
 import { Reseau } from './ecrans/Reseau';
 import { Pilotage } from './ecrans/Pilotage';
+import { Outils } from './ecrans/Outils';
+import { SimulateurPublic } from './ecrans/SimulateurPublic';
 import { nouvelleVisite } from './domain/protocole';
 
 const CLE_VISITE = 'daa-visite-en-cours';
 
 const ONGLETS: readonly (readonly [Onglet, string, string])[] = [
-  ['visite', '◎', 'Visite'], ['reseau', '▤', 'Réseau'], ['pilotage', '◫', 'Pilotage'],
+  ['visite', '◎', 'Visite'], ['reseau', '▤', 'Réseau'], ['pilotage', '◫', 'Pilotage'], ['outils', '◈', 'Outils'],
 ];
 
 export function App() {
+  // lot 3 : page publique du simulateur, ouverte par le QR code de la PLV
+  if (window.location.pathname.replace(/\/$/, '') === '/simulateur') return <SimulateurPublic />;
+  return <AppConnectee />;
+}
+
+function AppConnectee() {
   const [session, setSession] = useState<Session | null>(() => sessionLocale());
   if (!session) return <Connexion onConnecte={setSession} />;
   return <Application session={session} onDeconnecte={() => setSession(null)} />;
 }
 
-type Onglet = 'visite' | 'reseau' | 'pilotage';
+type Onglet = 'visite' | 'reseau' | 'pilotage' | 'outils';
 
 /** RM-11 : le pilotage agrégé est réservé aux rôles manager et direction. */
 const accesPilotage = (role: string) => role === 'manager' || role === 'direction';
@@ -92,6 +100,8 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
     corps = <Accueil reseau={reseau} ville={session.profil.ville} onDemarrer={demarrer} />;
   } else if (onglet === 'pilotage' && pilotage) {
     corps = <Pilotage onFiche={setFiche} />;
+  } else if (onglet === 'outils') {
+    corps = <Outils />;
   } else {
     corps = <Reseau reseau={reseau} onFiche={setFiche} />;
   }
