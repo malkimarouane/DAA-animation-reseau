@@ -25,9 +25,11 @@ interface Props {
   onDemarrer: (id: string) => void;
   /** Libellé du lien de retour : « Réseau » ou « Pilotage ». */
   retour?: string;
+  /** Direction : consultation seule, pas de visite à démarrer. */
+  lectureSeule?: boolean;
 }
 
-export function Fiche({ showroom: s, reseau, onRetour, onDemarrer, retour = 'Réseau' }: Props) {
+export function Fiche({ showroom: s, reseau, onRetour, onDemarrer, retour = 'Réseau', lectureSeule = false }: Props) {
   const j = anciennete(reseau, s);
   const contacts = reseau.contacts.filter((c) => c.showroom_id === s.id).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   const visites = reseau.visites.filter((v) => v.showroom_id === s.id);
@@ -47,7 +49,7 @@ export function Fiche({ showroom: s, reseau, onRetour, onDemarrer, retour = 'Ré
           <span className={`tag ${enRetard(j) ? 'tt' : 'tv'}`}>{j === null ? 'Jamais visité' : j === 0 ? "Dernier passage aujourd'hui" : `Dernier passage il y a ${j} j`}</span>
         </div>
       </div>
-      <button className="btn bp" style={{ marginBottom: 5 }} onClick={() => onDemarrer(s.id)}><Icone nom="visite" taille={20} />Démarrer une visite ici</button>
+      {!lectureSeule && <button className="btn bp" style={{ marginBottom: 5 }} onClick={() => onDemarrer(s.id)}><Icone nom="visite" taille={20} />Démarrer une visite ici</button>}
 
       <div className="sect">Contacts en showroom</div>
       {!contacts.length && <div className="vide" style={{ padding: 20 }}>Aucun contact enregistré.<br />Le geste 1 alimente cette liste.</div>}

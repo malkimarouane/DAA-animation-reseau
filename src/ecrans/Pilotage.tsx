@@ -16,7 +16,7 @@ const CLE_PERIODE = 'daa-pilotage-periode';
 const PAS_ALERTES = 10;
 const GROUPES_VISIBLES = 8;
 
-function Barres({ lignes, max }: { lignes: Barre[]; max?: number }) {
+export function Barres({ lignes, max }: { lignes: Barre[]; max?: number }) {
   const [tout, setTout] = useState(false);
   const vues = max && !tout ? lignes.slice(0, max) : lignes;
   return (
@@ -44,7 +44,7 @@ const nomAlerte = (a: AlertePilotage) => {
   return lieu ? `${a.marque} — ${lieu}` : a.marque;
 };
 
-function Alertes({ alertes, onFiche }: { alertes: AlertePilotage[]; onFiche: (id: string) => void }) {
+export function Alertes({ alertes, onFiche }: { alertes: AlertePilotage[]; onFiche: (id: string) => void }) {
   const [type, setType] = useState<AlertePilotage['type']>('sans_passage_30j');
   const [ville, setVille] = useState('Toutes');
   const [n, setN] = useState(PAS_ALERTES);
@@ -110,7 +110,7 @@ function Alertes({ alertes, onFiche }: { alertes: AlertePilotage[]; onFiche: (id
   );
 }
 
-function Export() {
+export function Export() {
   const mois = useMemo(() => moisExport(), []);
   const [cle, setCle] = useState(mois[0].cle);
   const [etat, setEtat] = useState<{ envoi: boolean; message: string; erreur: boolean }>({ envoi: false, message: '', erreur: false });
@@ -146,7 +146,7 @@ function Export() {
 }
 
 /** Lot 3 — rapports générés le 1er de chaque mois à 06:00 (brief §9). */
-function Rapports() {
+export function Rapports() {
   const [liste, setListe] = useState<RapportMensuel[] | null | undefined>(undefined);
   const [erreur, setErreur] = useState('');
   useEffect(() => {
@@ -184,7 +184,7 @@ function Kpi({ icone, valeur, libelle, alerte }: { icone: NomIcone; valeur: numb
   );
 }
 
-function ControlePresence({ jours }: { jours: number | null }) {
+export function ControlePresence({ jours }: { jours: number | null }) {
   const [d, setD] = useState<PresencePilotage | null>(null);
   const [erreur, setErreur] = useState('');
   const [encours, setEncours] = useState<string | null>(null);

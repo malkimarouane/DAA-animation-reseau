@@ -127,3 +127,13 @@ Vercel : importer le dépôt (framework Vite détecté, `npm run build`, sortie 
 obtient une URL de prévisualisation ; la production suit `main`. Les URL de prévisualisation sont
 protégées par la connexion Vercel par défaut (Settings > Deployment Protection) : à désactiver pour
 un test sur le téléphone d'un commercial.
+
+## Cockpit Direction
+
+- Le rôle `direction` ouvre un cockpit à trois onglets (Synthèse, Couverture, Équipe) à la place de
+  Visite / Réseau / Pilotage / Outils ; terrain et managers sont inchangés. Code : `src/ecrans/cockpit/`.
+- Données : RPC `pilotage` + `pilotage_presence` + `cockpit` (migration `cockpit_direction`, lecture seule) :
+  comparaison avec la période précédente, 12 semaines, qualité des gestes, activité par commercial et agence,
+  financeurs, derniers verbatims. Sans la RPC `cockpit`, l'écran s'affiche avec les seuls indicateurs du lot 2.
+- Objectifs affichés : brief §2 (couverture 50 %, saisie < 120 s, ≥ 2 contacts par PDV animé, ≥ 40 verbatims/mois).
+- Tests : `src/domain/cockpit.test.ts` ; SQL : ajouter la migration après `presence_gps`.
