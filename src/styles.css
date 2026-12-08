@@ -297,3 +297,13 @@ button.it:active{border-color:var(--vert);transform:scale(.99)}
 .seg .chip{font-size:13px;line-height:1.2}
 .bk+.sect{margin-top:8px}
 .plv-e{color:var(--anthracite)}
+
+/* Partage (WhatsApp, e-mail, SMS, copie) */
+.pt-msg{background:var(--sable,#F5F2EB);border:1px solid #E6E0CC;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5;color:#3A3E42;
+  white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto;margin-bottom:14px}
+.pt-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+.pt-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 4px;border-radius:16px;
+  border:1.5px solid #DCD6C2;background:var(--blanc);color:var(--vertF);font-size:12.5px;font-weight:700;text-decoration:none;font-family:inherit;cursor:pointer}
+.pt-b .ico{color:var(--vert)}
+.pt-b:active{background:var(--vertP);border-color:var(--vert)}
+.pt-b.wa .ico{color:#1FA855}
