@@ -1,18 +1,19 @@
-// Dix cas de contrôle de la recette du lot 3 (brief §11) : valeurs attendues
-// calculées indépendamment (Python, decimal, 50 chiffres) puis arrondies au
-// centime. À comparer avec le moteur de tarification de la banque :
-// docs/recette-simulateur.md.
-import type { ParametresSimulation } from './simulateur';
+// Dix cas de contrôle du simulateur segmenté : valeurs produites par le classeur
+// « SIMULATEUR AUTO BON.xlsx » lui-même (formules recalculées par LibreOffice après
+// saisie du type client, du prix et de l'avance), arrondies au centime.
+// Grille : [durée, mensualité, prime Takaful, mensualité totale, prix de revente, marge DAA],
+// durées éligibles seulement (les autres sont « NON » dans l'Excel).
+import type { CodeSegment } from './simulateur';
 
-export const CAS_CONTROLE: readonly (ParametresSimulation & { attendu: number })[] = [
-  { prix: 220000, apport: 40000, duree: 60, taux: 6.2, easy: false, attendu: 3496.67 },
-  { prix: 150000, apport: 30000, duree: 48, taux: 6.2, easy: true, attendu: 2500.00 },
-  { prix: 98000, apport: 10000, duree: 36, taux: 5.9, easy: false, attendu: 2673.15 },
-  { prix: 135000, apport: 20000, duree: 48, taux: 6.5, easy: false, attendu: 2727.22 },
-  { prix: 185000, apport: 0, duree: 60, taux: 6.2, easy: false, attendu: 3593.80 },
-  { prix: 260000, apport: 52000, duree: 72, taux: 6.8, easy: false, attendu: 3526.25 },
-  { prix: 320000, apport: 64000, duree: 84, taux: 7.1, easy: false, attendu: 3876.25 },
-  { prix: 119900, apport: 24000, duree: 60, taux: 5.5, easy: false, attendu: 1831.80 },
-  { prix: 450000, apport: 90000, duree: 60, taux: 6.2, easy: false, attendu: 6993.34 },
-  { prix: 210000, apport: 42000, duree: 36, taux: 0, easy: true, attendu: 4666.67 },
+export const CAS_EXCEL: readonly { segment: CodeSegment; prix: number; avance: number; montant: number; grille: readonly (readonly number[])[]; nonEligibles: readonly number[] }[] = [
+  { segment: 'salarie', prix: 350000, avance: 0, montant: 350000, grille: [[12, 30397.42, 176.46, 30573.88, 364769.08, 14769.08], [24, 15781.71, 176.46, 15958.16, 378760.96, 28760.96], [36, 10919.35, 176.46, 11095.81, 393096.74, 43096.74], [48, 8495.32, 176.46, 8671.78, 407775.42, 57775.42], [60, 7046.59, 176.46, 7223.05, 422795.6, 72795.6]], nonEligibles: [72, 84] },
+  { segment: 'fonctionnaire', prix: 350000, avance: 0, montant: 350000, grille: [[12, 30219.86, 176.46, 30396.32, 362638.31, 12638.31], [24, 15607.01, 176.46, 15783.47, 374568.28, 24568.28], [36, 10743.09, 176.46, 10919.55, 386751.2, 36751.2], [48, 8316.39, 176.46, 8492.84, 399186.51, 49186.51], [60, 6864.56, 176.46, 7041.02, 411873.46, 61873.46], [72, 5900.15, 176.46, 6076.61, 424811.08, 74811.08], [84, 5214.26, 176.46, 5390.72, 437998.16, 87998.16]], nonEligibles: [] },
+  { segment: 'professionnel', prix: 350000, avance: 0, montant: 350000, grille: [[12, 30397.42, 176.46, 30573.88, 364769.08, 14769.08], [24, 15781.71, 176.46, 15958.16, 378760.96, 28760.96], [36, 10919.35, 176.46, 11095.81, 393096.74, 43096.74], [48, 8495.32, 176.46, 8671.78, 407775.42, 57775.42], [60, 7046.59, 176.46, 7223.05, 422795.6, 72795.6]], nonEligibles: [72, 84] },
+  { segment: 'societe', prix: 350000, avance: 0, montant: 350000, grille: [[12, 30557.73, 176.46, 30734.18, 366692.7, 16692.7], [24, 15939.92, 176.46, 16116.38, 382558.18, 32558.18], [36, 11079.48, 176.46, 11255.94, 398861.2, 48861.2], [48, 8658.34, 176.46, 8834.79, 415600.15, 65600.15], [60, 7212.88, 176.46, 7389.34, 432772.74, 82772.74]], nonEligibles: [72, 84] },
+  { segment: 'salarie', prix: 220000, avance: 40000, montant: 180000, grille: [[12, 15632.96, 90.75, 15723.71, 227595.53, 7595.53], [24, 8116.31, 90.75, 8207.06, 234791.35, 14791.35], [36, 5615.67, 90.75, 5706.42, 242164.04, 22164.04], [48, 4369.02, 90.75, 4459.77, 249713.08, 29713.08], [60, 3623.96, 90.75, 3714.71, 257437.74, 37437.74]], nonEligibles: [72, 84] },
+  { segment: 'fonctionnaire', prix: 185000, avance: 25000, montant: 160000, grille: [[12, 13814.79, 80.67, 13895.46, 190777.51, 5777.51], [24, 7134.63, 80.67, 7215.3, 196231.21, 11231.21], [36, 4911.13, 80.67, 4991.79, 201800.55, 16800.55], [48, 3801.78, 80.67, 3882.44, 207485.26, 22485.26], [60, 3138.08, 80.67, 3218.75, 213285.01, 28285.01], [72, 2697.21, 80.67, 2777.88, 219199.35, 34199.35], [84, 2383.66, 80.67, 2464.33, 225227.73, 40227.73]], nonEligibles: [] },
+  { segment: 'professionnel', prix: 119900, avance: 24000, montant: 95900, grille: [[12, 8328.89, 48.35, 8377.24, 123946.73, 4046.73], [24, 4324.19, 48.35, 4372.54, 127780.5, 7880.5], [36, 2991.9, 48.35, 3040.25, 131708.51, 11808.51], [48, 2327.72, 48.35, 2376.07, 135730.47, 15830.47], [60, 1930.77, 48.35, 1979.12, 139845.99, 19945.99]], nonEligibles: [72, 84] },
+  { segment: 'societe', prix: 450000, avance: 90000, montant: 360000, grille: [[12, 31430.8, 181.5, 31612.3, 467169.64, 17169.64], [24, 16395.35, 181.5, 16576.85, 483488.41, 33488.41], [36, 11396.03, 181.5, 11577.53, 500257.24, 50257.24], [48, 8905.72, 181.5, 9087.22, 517474.44, 67474.44], [60, 7418.96, 181.5, 7600.46, 535137.68, 85137.68]], nonEligibles: [72, 84] },
+  { segment: 'fonctionnaire', prix: 98000, avance: 10000, montant: 88000, grille: [[12, 7598.14, 44.37, 7642.5, 101177.63, 3177.63], [24, 3924.05, 44.37, 3968.42, 104177.17, 6177.17], [36, 2701.12, 44.37, 2745.49, 107240.3, 9240.3], [48, 2090.98, 44.37, 2135.34, 110366.89, 12366.89], [60, 1725.95, 44.37, 1770.31, 113556.76, 15556.76], [72, 1483.47, 44.37, 1527.83, 116809.64, 18809.64], [84, 1311.01, 44.37, 1355.38, 120125.25, 22125.25]], nonEligibles: [] },
+  { segment: 'societe', prix: 260000, avance: 52000, montant: 208000, grille: [[12, 18160.02, 104.87, 18264.89, 269920.23, 9920.23], [24, 9472.87, 104.87, 9577.74, 279348.86, 19348.86], [36, 6584.38, 104.87, 6689.24, 289037.52, 29037.52], [48, 5145.53, 104.87, 5250.39, 298985.23, 38985.23], [60, 4286.51, 104.87, 4391.38, 309190.66, 49190.66]], nonEligibles: [72, 84] },
 ];

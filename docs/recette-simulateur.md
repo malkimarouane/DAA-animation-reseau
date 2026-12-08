@@ -1,28 +1,48 @@
-# Recette du simulateur Mourabaha — lot 3
+# Recette du simulateur Mourabaha Auto segmenté
 
-Critère du brief (§11) : la mensualité produite par le simulateur est identique à celle du
-moteur de tarification de la banque sur dix cas de contrôle.
+Référence : classeur **SIMULATEUR AUTO BON.xlsx** (feuilles « Paramètres » et « Mourabaha Basique »),
+reçu le 8 décembre 2026. Le simulateur de l'application en reproduit les formules
+(`src/domain/simulateur.ts`) :
 
-Formule (§8.5) : `capital = prix − apport`, `i = taux / 12 / 100`,
-`mensualité = capital × i / (1 − (1 + i)^(−durée))`, et `capital / durée` en Mourabaha Easy.
-Les valeurs ci-dessous sont calculées indépendamment (précision 50 chiffres, arrondi au centime)
-et vérifiées par `npm test` (`src/domain/simulateur.test.ts`). L'application affiche la mensualité
-arrondie au dirham.
+| Grandeur | Formule de l'Excel | Application |
+|---|---|---|
+| Montant de la Mourabaha | `MAX(0 ; prix − avance)` | `montantMourabaha` |
+| Mensualité | `PMT(taux TTC du segment / 12 ; durée ; −montant)` | `ligne().mensualite` |
+| Prime Takaful | `montant × taux Takaful annuel / 12` | `ligne().takaful` |
+| Mensualité totale | `mensualité + prime Takaful` | `ligne().mensualiteTotale` |
+| Marge DAA | `mensualité × durée − montant` | `ligne().marge` |
+| Prix de revente | `prix + marge DAA` | `ligne().prixRevente` |
+| Éligible | `durée ≤ durée max du segment` | `ligne().eligible` |
 
-| Cas | Prix (DH) | Apport (DH) | Durée | Taux annuel | Easy | Mensualité application | Moteur banque | Écart |
-|---|---:|---:|---:|---:|:---:|---:|---:|---:|
-| 1 | 220 000 | 40 000 | 60 | 6,2 % | non | 3 496,67 | | |
-| 2 | 150 000 | 30 000 | 48 | — | oui | 2 500,00 | | |
-| 3 | 98 000 | 10 000 | 36 | 5,9 % | non | 2 673,15 | | |
-| 4 | 135 000 | 20 000 | 48 | 6,5 % | non | 2 727,22 | | |
-| 5 | 185 000 | 0 | 60 | 6,2 % | non | 3 593,80 | | |
-| 6 | 260 000 | 52 000 | 72 | 6,8 % | non | 3 526,25 | | |
-| 7 | 320 000 | 64 000 | 84 | 7,1 % | non | 3 876,25 | | |
-| 8 | 119 900 | 24 000 | 60 | 5,5 % | non | 1 831,80 | | |
-| 9 | 450 000 | 90 000 | 60 | 6,2 % | non | 6 993,34 | | |
-| 10 | 210 000 | 42 000 | 36 | — | oui | 4 666,67 | | |
+Les taux par segment et le coefficient de TVA restent internes au module : ils ne sont ni
+affichés, ni exportés, ni transmis dans les liens partagés. La **Mourabaha Easy** n'est pas
+calculée : l'application affiche « À voir directement avec votre concessionnaire ».
 
-À faire avant la mise en production (§10.3) : faire valider par la Conformité les libellés,
-la mention légale et le taux indicatif de 6,2 % (`TAUX_DEFAUT`, `src/domain/simulateur.ts`) ;
-faire confirmer par le CSO le paramétrage Mourabaha Easy. Si le moteur arrondit autrement
-(par exemple au dirham supérieur, ou en période de différé), l'indiquer ici : la formule sera alignée.
+Mise à jour des conditions : modifier les constantes en tête de `src/domain/simulateur.ts`
+(équivalent de la feuille « Paramètres »), puis régénérer les cas ci-dessous.
+
+## Dix cas de contrôle
+
+Valeurs produites par le classeur lui-même (type client, prix et avance saisis, formules
+recalculées par LibreOffice), comparées au centime sur **toutes les durées éligibles** par
+`npm test` (`src/domain/simulateur.test.ts`, données dans `src/domain/simulateur.cas.ts`).
+Ci-dessous, la mensualité totale (Takaful compris) :
+
+| Cas | Type client | Prix | Avance | 12 | 24 | 36 | 48 | 60 | 72 | 84 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | Salarié et Retraité | 350 000 | 0 | 30 573,88 | 15 958,16 | 11 095,81 | 8 671,78 | 7 223,05 | non | non |
+| 2 | Fonctionnaire | 350 000 | 0 | 30 396,32 | 15 783,47 | 10 919,55 | 8 492,84 | 7 041,02 | 6 076,61 | 5 390,72 |
+| 3 | Professionnel vie privée | 350 000 | 0 | 30 573,88 | 15 958,16 | 11 095,81 | 8 671,78 | 7 223,05 | non | non |
+| 4 | Société | 350 000 | 0 | 30 734,18 | 16 116,38 | 11 255,94 | 8 834,79 | 7 389,34 | non | non |
+| 5 | Salarié et Retraité | 220 000 | 40 000 | 15 723,71 | 8 207,06 | 5 706,42 | 4 459,77 | 3 714,71 | non | non |
+| 6 | Fonctionnaire | 185 000 | 25 000 | 13 895,46 | 7 215,30 | 4 991,79 | 3 882,44 | 3 218,75 | 2 777,88 | 2 464,33 |
+| 7 | Professionnel vie privée | 119 900 | 24 000 | 8 377,24 | 4 372,54 | 3 040,25 | 2 376,07 | 1 979,12 | non | non |
+| 8 | Société | 450 000 | 90 000 | 31 612,30 | 16 576,85 | 11 577,53 | 9 087,22 | 7 600,46 | non | non |
+| 9 | Fonctionnaire | 98 000 | 10 000 | 7 642,50 | 3 968,42 | 2 745,49 | 2 135,34 | 1 770,31 | 1 527,83 | 1 355,38 |
+| 10 | Société | 260 000 | 52 000 | 18 264,89 | 9 577,74 | 6 689,24 | 5 250,39 | 4 391,38 | non | non |
+
+Résultat : 10 cas sur 10 identiques à l'Excel au centime, pour la mensualité, la prime
+Takaful, la mensualité totale, le prix de revente et la marge.
+
+Non repris : la « Remise Dar Al Amane sur le prix total remisé » (5,5 %) figure dans la feuille
+Paramètres mais n'est utilisée par aucune formule du classeur.

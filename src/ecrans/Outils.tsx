@@ -5,18 +5,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ARGUMENTS, PLV, urlSimulateur } from '../domain/outils';
 import {
-  DUREES, MENTION_SIMULATEUR, PARAMETRES_DEFAUT, TAUX_DEFAUT, dh, echeancier, simuler, type ParametresSimulation,
+  LISTE_SEGMENTS, MENTION_SIMULATEUR, MESSAGE_EASY, PARAMETRES_DEFAUT, dh, dh2, dureeMax, dureeValide, dureesEligibles,
+  estSegment, grille, montantMourabaha, type CodeSegment, type ParametresSimulation,
 } from '../domain/simulateur';
 import { cheminSvg, encoderQR } from '../outils/qr';
 import { Icone, type NomIcone } from './icones';
 import { dessinerFiche, dessinerPlv, telechargerPdf, versPdf, versPng } from '../outils/visuels';
-import { lireParametresSimulation, mensualiteReproductible, partageApplication, partageFiche, partagePlv, partageSimulation } from '../domain/partage';
+import { lireParametresSimulation, partageApplication, partageFiche, partagePlv, partageSimulation } from '../domain/partage';
 import { BoutonPartager } from './Partage';
 
 type Outil = 'sim' | 'arg' | 'plv';
 
 const LISTE: readonly (readonly [Outil, string, string, NomIcone])[] = [
-  ['sim', 'Simulateur Mourabaha Auto', 'Mensualité et échéancier, à dérouler devant le conseiller.', 'calcul'],
+  ['sim', 'Simulateur Mourabaha Auto', 'Mensualité par type de client, à dérouler devant le conseiller.', 'calcul'],
   ['arg', 'Fiche argumentaire', 'Une page, les six arguments à laisser au plateau.', 'document'],
   ['plv', 'PLV numérique', 'Le visuel à afficher ou à envoyer au showroom.', 'qr'],
 ];
@@ -59,7 +60,7 @@ export function Outils() {
 // ─────────────────────────────────────────────────────────────
 // SIMULATEUR
 // ─────────────────────────────────────────────────────────────
-const CLE_SIM = 'daa-simulateur';
+const CLE_SIM = 'daa-simulateur-segmente';
 
 function Montant({ id, libelle, valeur, onChange }: { id: string; libelle: string; valeur: number; onChange: (x: number) => void }) {
   return (
@@ -71,93 +72,125 @@ function Montant({ id, libelle, valeur, onChange }: { id: string; libelle: strin
   );
 }
 
+function parametresEnregistres(): ParametresSimulation {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLE_SIM) ?? '{}') as Partial<ParametresSimulation>;
+    const segment = estSegment(v.segment) ? v.segment : PARAMETRES_DEFAUT.segment;
+    const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+    return {
+      offre: v.offre === 'easy' ? 'easy' : 'basique',
+      segment,
+      prix: num(v.prix, PARAMETRES_DEFAUT.prix),
+      avance: num(v.avance, PARAMETRES_DEFAUT.avance),
+      duree: dureeValide(segment, num(v.duree, PARAMETRES_DEFAUT.duree)),
+    };
+  } catch { return PARAMETRES_DEFAUT; }
+}
+
 /**
- * Simulateur Mourabaha (§8.5). En mode public (QR code de la PLV), le taux de
- * marge n'est pas modifiable : seul le taux indicatif est affiché.
+ * Simulateur Mourabaha Auto segmenté (classeur « SIMULATEUR AUTO BON »).
+ * Le taux n'apparaît jamais : ni à l'écran, ni dans le lien partagé.
+ * Mourabaha Easy : pas de calcul, renvoi vers le concessionnaire.
  */
 export function Simulateur({ publique = false }: { publique?: boolean }) {
-  const [p, setP] = useState<ParametresSimulation>(() => {
-    if (publique) return lireParametresSimulation(window.location.search);
-    try { return { ...PARAMETRES_DEFAUT, ...(JSON.parse(localStorage.getItem(CLE_SIM) ?? '{}') as Partial<ParametresSimulation>) }; }
-    catch { return PARAMETRES_DEFAUT; }
-  });
-  const [toutVoir, setToutVoir] = useState(false);
+  const [p, setP] = useState<ParametresSimulation>(() => (publique ? lireParametresSimulation(window.location.search) : parametresEnregistres()));
+  const [detail, setDetail] = useState(false);
   useEffect(() => { if (!publique) localStorage.setItem(CLE_SIM, JSON.stringify(p)); }, [p, publique]);
 
-  const maj = (k: keyof ParametresSimulation) => (x: number) => setP((v) => ({ ...v, [k]: x }));
-  const r = simuler(p);
-  const ech = useMemo(() => echeancier(p), [p]);
-  const apportTrop = Number.isFinite(p.apport) && Number.isFinite(p.prix) && p.apport > p.prix;
+  const maj = (k: 'prix' | 'avance') => (x: number) => setP((v) => ({ ...v, [k]: x }));
+  const choisirSegment = (segment: CodeSegment) => setP((v) => ({ ...v, segment, duree: dureeValide(segment, v.duree) }));
+  const g = useMemo(() => grille(p), [p]);
+  const r = g.find((l) => l.duree === p.duree);
+  const avanceTrop = Number.isFinite(p.avance) && Number.isFinite(p.prix) && p.avance > p.prix;
+  const montant = montantMourabaha(p);
+  const origine = publique ? window.location.origin : ORIGINE_PUBLIQUE;
 
   return (
     <>
       <div className="sect">Simulateur Mourabaha Auto</div>
-      <div className="card">
-        <Montant id="sim-prix" libelle="Prix du véhicule (DH)" valeur={p.prix} onChange={maj('prix')} />
-        <Montant id="sim-apport" libelle="Apport du client (DH)" valeur={p.apport} onChange={maj('apport')} />
-        {apportTrop && <div className="note" style={{ color: 'var(--alerte)' }}>L'apport dépasse le prix du véhicule.</div>}
-        <span className="lbl" style={{ marginTop: 14 }}>Durée</span>
-        <div className="chips">
-          {DUREES.map((d) => (
-            <button key={d} className={`chip${p.duree === d ? ' on' : ''}`} onClick={() => setP((v) => ({ ...v, duree: d }))}>{d} mois</button>
-          ))}
-        </div>
-        {publique ? (
-          <div className="note" style={{ marginTop: 12 }}>Taux de marge indicatif : {String(TAUX_DEFAUT).replace('.', ',')} % par an.</div>
-        ) : (
-          <>
-            <label className="lbl" htmlFor="sim-taux" style={{ marginTop: 14 }}>Taux de marge annuel</label>
-            <input className="inp" id="sim-taux" type="number" inputMode="decimal" step={0.1} min={0} disabled={p.easy}
-              value={Number.isFinite(p.taux) ? p.taux : ''} onChange={(e) => maj('taux')(e.target.value === '' ? Number.NaN : Number(e.target.value))} />
-          </>
-        )}
-        <div className="chips" style={{ marginTop: 14 }}>
-          <button className={`chip${p.easy ? ' on' : ''}`} onClick={() => setP((v) => ({ ...v, easy: !v.easy }))}>
-            Mourabaha Easy — sans surcoût
-          </button>
-        </div>
-        {p.easy && <div className="note">Réservée aux marques partenaires.</div>}
-      </div>
-
-      <div className="res" aria-live="polite">
-        <div className="resl">Mensualité</div>
-        <div className="resv">{dh(r.mensualite)} <span style={{ fontSize: 17, fontWeight: 600 }}>DH / mois</span></div>
-        <div className="resd">
-          Montant financé {dh(r.capital)} DH sur {p.duree} mois<br />
-          Marge totale {dh(r.marge)} DH · Coût total {dh(r.cout_total)} DH
-        </div>
-      </div>
-
-      <div className="sect">Échéancier</div>
-      <div className="card ech">
-        {(ech.length <= 5 ? ech : [...ech.slice(0, 3), null, ech[ech.length - 1]]).map((e) => e ? (
-          <div key={e.rang}><span>Échéance {e.rang}</span><b>{dh(e.mensualite)} DH</b></div>
-        ) : (
-          <div key="suite"><span>…</span><span style={{ color: 'var(--gris)' }}>{ech.length - 4} échéances</span></div>
+      <div className="seg" role="tablist" aria-label="Offre">
+        {([['basique', 'Mourabaha Basique'], ['easy', 'Mourabaha Easy']] as const).map(([k, t]) => (
+          <button key={k} role="tab" aria-selected={p.offre === k} className={`chip${p.offre === k ? ' on' : ''}`}
+            onClick={() => setP((v) => ({ ...v, offre: k }))}>{t}</button>
         ))}
       </div>
-      {ech.length > 0 && (
-        <button className="lk" style={{ marginBottom: 8 }} onClick={() => setToutVoir((x) => !x)}>
-          {toutVoir ? 'Masquer le détail' : `Détail des ${ech.length} échéances`}
-        </button>
-      )}
-      {toutVoir && (
-        <table className="tbl" style={{ marginBottom: 9 }}>
-          <thead><tr><th>N°</th><th>Capital</th><th>Marge</th><th>Restant dû</th></tr></thead>
-          <tbody>
-            {ech.map((e) => (
-              <tr key={e.rang}><td>{e.rang}</td><td className="n">{dh(e.capital)}</td><td className="n">{dh(e.marge)}</td><td className="n">{dh(e.restant)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <div className="note">{MENTION_SIMULATEUR}</div>
-      <div style={{ marginTop: 14 }}>
-        <BoutonPartager libelle={publique ? 'Partager ma simulation' : 'Envoyer la simulation au client'}
-          partage={partageSimulation(publique ? window.location.origin : ORIGINE_PUBLIQUE, p)} disabled={!(r.mensualite > 0)} />
-      </div>
-      {!publique && !mensualiteReproductible(p) && (
-        <div className="note">Le lien reprend le taux indicatif de {String(TAUX_DEFAUT).replace('.', ',')} % : la mensualité n'est donc pas citée dans le message.</div>
+
+      {p.offre === 'easy' ? (
+        <>
+          <div className="res" aria-live="polite">
+            <div className="resl">Mourabaha Easy</div>
+            <div className="resv" style={{ fontSize: 22, lineHeight: 1.3 }}>{MESSAGE_EASY}</div>
+            <div className="resd">Les conditions de la Mourabaha Easy sont propres à chaque marque partenaire.</div>
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <BoutonPartager libelle={publique ? 'Partager' : 'Envoyer au client'} partage={partageSimulation(origine, p)} />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="card">
+            <label className="lbl" htmlFor="sim-client">Type de client</label>
+            <select className="inp" id="sim-client" value={p.segment} onChange={(e) => choisirSegment(e.target.value as CodeSegment)}>
+              {LISTE_SEGMENTS.map((s) => <option key={s.code} value={s.code}>{s.libelle}</option>)}
+            </select>
+            <Montant id="sim-prix" libelle="Prix d’acquisition (DH)" valeur={p.prix} onChange={maj('prix')} />
+            <Montant id="sim-avance" libelle="Avance (DH)" valeur={p.avance} onChange={maj('avance')} />
+            {avanceTrop && <div className="note" style={{ color: 'var(--alerte)' }}>L’avance dépasse le prix d’acquisition.</div>}
+            <div className="note">Montant de la Mourabaha : <b>{dh(montant)} DH</b></div>
+            <span className="lbl" style={{ marginTop: 14 }}>Durée</span>
+            <div className="chips">
+              {dureesEligibles(p.segment).map((d) => (
+                <button key={d} className={`chip${p.duree === d ? ' on' : ''}`} onClick={() => setP((v) => ({ ...v, duree: d }))}>{d} mois</button>
+              ))}
+            </div>
+            <div className="note">Durée maximale pour ce profil : {dureeMax(p.segment)} mois.</div>
+          </div>
+
+          <div className="res" aria-live="polite">
+            <div className="resl">Mensualité totale, Takaful compris</div>
+            <div className="resv">{dh2(r?.mensualiteTotale ?? 0)} <span style={{ fontSize: 17, fontWeight: 600 }}>DH / mois</span></div>
+            <div className="resd">
+              Mensualité {dh2(r?.mensualite ?? 0)} DH + Takaful {dh2(r?.takaful ?? 0)} DH, sur {p.duree} mois<br />
+              Prix de revente {dh(r?.prixRevente ?? 0)} DH · Marge DAA {dh(r?.marge ?? 0)} DH
+            </div>
+          </div>
+
+          <div className="sect">Grille de simulation</div>
+          <table className="tbl" style={{ marginBottom: 9 }}>
+            <thead><tr><th>Durée</th><th style={{ textAlign: 'right' }}>Mensualité totale</th><th style={{ textAlign: 'right' }}>Prix de revente</th></tr></thead>
+            <tbody>
+              {g.map((l) => (
+                <tr key={l.duree} onClick={l.eligible ? () => setP((v) => ({ ...v, duree: l.duree })) : undefined}
+                  style={{ cursor: l.eligible ? 'pointer' : undefined, background: l.duree === p.duree ? 'var(--vertP)' : undefined, color: l.eligible ? undefined : 'var(--gris)' }}>
+                  <td>{l.duree} mois</td>
+                  {l.eligible ? (
+                    <><td className="n">{dh2(l.mensualiteTotale!)}</td><td className="n">{dh(l.prixRevente!)}</td></>
+                  ) : (
+                    <td colSpan={2} style={{ textAlign: 'right' }}>Non éligible</td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <button className="lk" style={{ marginBottom: 8 }} onClick={() => setDetail((x) => !x)}>
+            {detail ? 'Masquer le détail' : 'Détail : mensualité, Takaful et marge'}
+          </button>
+          {detail && (
+            <table className="tbl" style={{ marginBottom: 9 }}>
+              <thead><tr><th>Durée</th><th style={{ textAlign: 'right' }}>Mensualité</th><th style={{ textAlign: 'right' }}>Takaful</th><th style={{ textAlign: 'right' }}>Marge DAA</th></tr></thead>
+              <tbody>
+                {g.filter((l) => l.eligible).map((l) => (
+                  <tr key={l.duree}><td>{l.duree}</td><td className="n">{dh2(l.mensualite!)}</td><td className="n">{dh2(l.takaful!)}</td><td className="n">{dh(l.marge!)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <div className="note">Les durées au-delà du plafond du type de client ne sont pas simulées. {MENTION_SIMULATEUR}</div>
+          <div style={{ marginTop: 14 }}>
+            <BoutonPartager libelle={publique ? 'Partager ma simulation' : 'Envoyer la simulation au client'}
+              partage={partageSimulation(origine, p)} disabled={!(montant > 0)} />
+          </div>
+        </>
       )}
     </>
   );

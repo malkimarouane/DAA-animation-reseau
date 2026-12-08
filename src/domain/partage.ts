@@ -3,7 +3,9 @@
 // Règle : aucun message ne porte de matricule, de nom de commercial ni de
 // donnée de pilotage. Seuls des contenus publics sortent de l'application.
 
-import { DUREES, PARAMETRES_DEFAUT, TAUX_DEFAUT, dh, simuler, type ParametresSimulation } from './simulateur';
+import {
+  MESSAGE_EASY, PARAMETRES_DEFAUT, dh, dureeValide, estSegment, libelleSegment, ligne, type ParametresSimulation,
+} from './simulateur';
 import { urlSimulateur } from './outils';
 
 export interface Partage {
@@ -17,51 +19,58 @@ export interface Partage {
 
 const PRIX_MAX = 10_000_000;
 
-/** Lien du simulateur public, avec les montants de la simulation en cours pré-remplis. */
+/**
+ * Lien du simulateur public, avec la simulation en cours pré-remplie : type de
+ * client, prix, avance et durée. Jamais le taux.
+ */
 export function urlSimulation(origine: string, p: ParametresSimulation): string {
   const q = new URLSearchParams();
-  if (Number.isFinite(p.prix) && p.prix > 0) q.set('prix', String(Math.round(p.prix)));
-  if (Number.isFinite(p.apport) && p.apport >= 0) q.set('apport', String(Math.round(p.apport)));
-  q.set('duree', String(p.duree));
-  if (p.easy) q.set('easy', '1');
+  if (p.offre === 'easy') {
+    q.set('offre', 'easy');
+  } else {
+    q.set('client', p.segment);
+    if (Number.isFinite(p.prix) && p.prix > 0) q.set('prix', String(Math.round(p.prix)));
+    if (Number.isFinite(p.avance) && p.avance >= 0) q.set('avance', String(Math.round(p.avance)));
+    q.set('duree', String(p.duree));
+  }
   return `${urlSimulateur(origine)}?${q.toString()}`;
 }
 
-/**
- * Lecture des paramètres d'un lien de simulation partagé. Le taux n'est jamais
- * repris du lien : la page publique affiche toujours le taux indicatif.
- */
+/** Lecture d'un lien de simulation partagé (accepte aussi les anciens liens apport= / easy=1). */
 export function lireParametresSimulation(recherche: string): ParametresSimulation {
   const q = new URLSearchParams(recherche);
-  const nombre = (cle: string, defaut: number) => {
-    const v = q.get(cle);
-    if (v === null || v.trim() === '') return defaut;
+  const nombre = (cles: string[], defaut: number) => {
+    const v = cles.map((c) => q.get(c)).find((x) => x !== null);
+    if (v === undefined || v === null || v.trim() === '') return defaut;
     const x = Number(v);
     return Number.isFinite(x) && x >= 0 && x <= PRIX_MAX ? Math.round(x) : defaut;
   };
+  const client = q.get('client');
+  const segment = estSegment(client) ? client : PARAMETRES_DEFAUT.segment;
   const duree = Number(q.get('duree'));
   return {
-    prix: nombre('prix', PARAMETRES_DEFAUT.prix),
-    apport: nombre('apport', PARAMETRES_DEFAUT.apport),
-    duree: (DUREES as readonly number[]).includes(duree) ? duree : PARAMETRES_DEFAUT.duree,
-    taux: TAUX_DEFAUT,
-    easy: q.get('easy') === '1',
+    offre: q.get('offre') === 'easy' || q.get('easy') === '1' ? 'easy' : 'basique',
+    segment,
+    prix: nombre(['prix'], PARAMETRES_DEFAUT.prix),
+    avance: nombre(['avance', 'apport'], PARAMETRES_DEFAUT.avance),
+    duree: Number.isInteger(duree) && duree > 0 ? dureeValide(segment, duree) : dureeValide(segment, PARAMETRES_DEFAUT.duree),
   };
 }
 
-/** La mensualité n'est citée que si le lien public affichera le même chiffre. */
-export const mensualiteReproductible = (p: ParametresSimulation) => p.easy || p.taux === TAUX_DEFAUT;
-
 export function partageSimulation(origine: string, p: ParametresSimulation): Partage {
   const url = urlSimulation(origine, p);
-  const r = simuler(p);
-  const lignes = ['Bonjour,', '', 'Voici votre simulation Mourabaha Auto DAR AL AMANE :'];
-  if (Number.isFinite(p.prix) && p.prix > 0) lignes.push(`• Véhicule : ${dh(p.prix)} DH`);
-  if (Number.isFinite(p.apport) && p.apport > 0) lignes.push(`• Apport : ${dh(p.apport)} DH`);
-  lignes.push(`• Durée : ${p.duree} mois${p.easy ? ' (Mourabaha Easy, sans surcoût)' : ''}`);
-  if (mensualiteReproductible(p) && r.mensualite > 0) lignes.push(`• Mensualité indicative : ${dh(r.mensualite)} DH / mois`);
-  lignes.push('', `Refaites le calcul ici : ${url}`, '',
-    'Simulation indicative, hors assurance Takaful et frais de dossier. Accord sous 24 heures.');
+  const lignes = ['Bonjour,', ''];
+  if (p.offre === 'easy') {
+    lignes.push(`Mourabaha Easy DAR AL AMANE : conditions ${MESSAGE_EASY.charAt(0).toLowerCase()}${MESSAGE_EASY.slice(1)}`);
+  } else {
+    const l = ligne(p, p.duree);
+    lignes.push('Voici votre simulation Mourabaha Auto DAR AL AMANE :', `• Profil : ${libelleSegment(p.segment)}`);
+    if (Number.isFinite(p.prix) && p.prix > 0) lignes.push(`• Prix du véhicule : ${dh(p.prix)} DH`);
+    if (Number.isFinite(p.avance) && p.avance > 0) lignes.push(`• Avance : ${dh(p.avance)} DH`);
+    lignes.push(`• Durée : ${p.duree} mois`);
+    if (l.mensualiteTotale && l.mensualiteTotale > 0) lignes.push(`• Mensualité, Takaful compris : ${dh(l.mensualiteTotale)} DH / mois`);
+  }
+  lignes.push('', `Refaites le calcul ici : ${url}`, '', 'Simulation indicative, sous réserve d’acceptation du dossier.');
   return { titre: 'Votre simulation Mourabaha Auto — DAR AL AMANE', texte: lignes.join('\n'), url };
 }
 
