@@ -8,7 +8,8 @@ le protocole en cinq gestes, y compris sans réseau.
 clôture, stockage hors ligne et synchronisation, fiche showroom en lecture.
 **Lot 2 — Le pilotage** : tableau de bord direction (onglet Pilotage, rôles `manager` et `direction`),
 couverture par ville et par groupe, alertes 30 jours (RM-07) et passage annoncé échu (RM-08), export CSV mensuel.
-Les outils (lot 3) ne sont pas commencés.
+**Lot 3 — Les outils** : onglet Outils (simulateur Mourabaha, fiche argumentaire en PDF, PLV avec QR code),
+simulateur public `/simulateur` ouvert par le QR code, rapport mensuel automatique (pg_cron, 1er du mois à 6 h).
 
 Le brief de développement fait foi pour la logique : [`docs/BRIEF-DEV.md`](docs/BRIEF-DEV.md).
 
@@ -62,6 +63,24 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 - Hors connexion, le dernier tableau reçu reste affiché avec sa date.
 - Tests SQL : ajouter `-f supabase/migrations/20261208000000_lot2_pilotage.sql` et `-f supabase/tests/lot2_pilotage.sql`
   à la commande ci-dessus (recette : couverture calculée = calcul manuel).
+
+## Outils (lot 3)
+
+- Simulateur : formule du brief §8.5 dans `src/domain/simulateur.ts`, dix cas de contrôle dans
+  `src/domain/simulateur.cas.ts` et [`docs/recette-simulateur.md`](docs/recette-simulateur.md).
+  S'ouvre aussi depuis le geste 3 du protocole sans perdre la visite.
+- Fiche argumentaire (A4) et PLV (A5) dessinées sur canvas en Open Sans, exportées en PDF par
+  `src/outils/pdf.ts` ; QR code encodé par `src/outils/qr.ts` (aucune bibliothèque tierce côté client,
+  vérifié par décodage avec jsQR dans les tests).
+- Le QR code porte `VITE_URL_PUBLIQUE` (défaut : https://daa-animation-reseau.vercel.app) + `/simulateur`,
+  page publique sans connexion où le taux n'est pas modifiable.
+- Reporting : migration `lot3_outils`. `kpi.generer_rapport(mois)` archive le CSV du mois dans
+  `kpi.rapports_mensuels` ; pg_cron le lance le 1er du mois à 6 h (Casablanca). Téléchargement dans
+  Pilotage › Rapports mensuels automatiques. Envoi par e-mail : edge function `rapport-mensuel`
+  (non déployée, attend un fournisseur d'e-mail). Destinataires : table `destinataires_reporting`
+  (`insert into destinataires_reporting (email, nom) values ('…', '…');` dans l'éditeur SQL).
+- Tests SQL : ajouter `-f supabase/migrations/20261209000000_lot3_outils.sql` après le lot 2 et
+  `-f supabase/tests/lot3_reporting.sql` en dernier.
 
 ## Hors ligne
 

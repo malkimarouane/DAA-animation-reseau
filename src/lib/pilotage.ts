@@ -56,3 +56,23 @@ export function telecharger(nom: string, contenu: string, type = 'text/csv;chars
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// ─────────────────────────────────────────────────────────────
+// Lot 3 — rapports mensuels automatiques (brief §9), générés par pg_cron
+// le 1er du mois à 06:00 et archivés côté serveur.
+// ─────────────────────────────────────────────────────────────
+export interface RapportMensuel { mois: string; genere_at: string; lignes: number; envoye_at: string | null }
+
+export async function listerRapports(): Promise<RapportMensuel[] | null> {
+  if (!supabaseConfigure) return null; // mode démonstration : pas de serveur, pas d'automate
+  const { data, error } = await supabase.rpc('rapports_mensuels');
+  if (error) throw new Error(error.code === '42501' ? 'Le reporting est réservé aux rôles manager et direction.'
+    : navigator.onLine ? `Rapports indisponibles : ${error.message}` : 'Rapports indisponibles hors connexion.');
+  return (data ?? []) as RapportMensuel[];
+}
+
+export async function telechargerRapport(mois: string): Promise<void> {
+  const { data, error } = await supabase.rpc('rapport_mensuel_csv', { p_mois: mois });
+  if (error || typeof data !== 'string') throw new Error(`Téléchargement impossible : ${error?.message ?? 'rapport introuvable'}`);
+  telecharger(`DAA_rapport_mensuel_${mois.slice(0, 7)}.csv`, data);
+}

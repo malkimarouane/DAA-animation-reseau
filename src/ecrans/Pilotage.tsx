@@ -7,7 +7,7 @@ import { joursDepuis } from '../domain/reseau';
 import {
   moisExport, PERIODES, pourcentage, SEUIL_COUVERTURE_BAS, type AlertePilotage, type Barre, type Pilotage as P,
 } from '../domain/pilotage';
-import { chargerPilotage, exporterVisites, telecharger } from '../lib/pilotage';
+import { chargerPilotage, exporterVisites, listerRapports, telecharger, telechargerRapport, type RapportMensuel } from '../lib/pilotage';
 import { dateFR, heureFR, pluriel } from './commun';
 
 const CLE_PERIODE = 'daa-pilotage-periode';
@@ -142,6 +142,34 @@ function Export() {
   );
 }
 
+/** Lot 3 — rapports générés le 1er de chaque mois à 06:00 (brief §9). */
+function Rapports() {
+  const [liste, setListe] = useState<RapportMensuel[] | null | undefined>(undefined);
+  const [erreur, setErreur] = useState('');
+  useEffect(() => {
+    listerRapports().then(setListe).catch((e: unknown) => setErreur(e instanceof Error ? e.message : 'Rapports indisponibles.'));
+  }, []);
+  const mois = (m: string) => new Date(`${m}T00:00:00Z`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const ouvrir = (m: string) => { setErreur(''); telechargerRapport(m).catch((e: unknown) => setErreur(e instanceof Error ? e.message : 'Téléchargement impossible.')); };
+  return (
+    <>
+      {erreur && <div className="al">{erreur}</div>}
+      {liste === null && <div className="note">Disponible une fois l'application reliée au serveur.</div>}
+      {liste && liste.length === 0 && <div className="note">Aucun rapport pour l'instant : le premier sera produit le 1er du mois prochain à 6 h.</div>}
+      {liste?.map((r) => (
+        <button key={r.mois} className="it" onClick={() => ouvrir(r.mois)}>
+          <span>
+            <span className="itt" style={{ textTransform: 'capitalize' }}>{mois(r.mois)}</span>
+            <span className="its">{pluriel(r.lignes, 'visite')} · produit le {dateFR(r.genere_at)}{r.envoye_at ? ' · envoyé' : ''}</span>
+          </span>
+          <span className="itr lk">CSV</span>
+        </button>
+      ))}
+      <div className="note">Produit automatiquement le 1er de chaque mois à 6 h (heure de Casablanca) : une ligne par visite du mois écoulé, même format que l'export ci-dessus.</div>
+    </>
+  );
+}
+
 export function Pilotage({ onFiche }: { onFiche: (id: string) => void }) {
   const [jours, setJours] = useState<number | null>(() => {
     const v = localStorage.getItem(CLE_PERIODE);
@@ -235,6 +263,8 @@ export function Pilotage({ onFiche }: { onFiche: (id: string) => void }) {
 
           <div className="sect">Reporting direction</div>
           <Export />
+          <div className="sect">Rapports mensuels automatiques</div>
+          <Rapports />
           <div className="note" style={{ marginTop: 16 }}>Indicateurs calculés le {dateFR(p.calcule_at)} à {heureFR(p.calcule_at)} (heure de Casablanca).</div>
         </div>
       )}
