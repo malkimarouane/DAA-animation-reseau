@@ -150,7 +150,7 @@ function blob(cv: HTMLCanvasElement, type: string, qualite?: number): Promise<Bl
   return new Promise((ok, ko) => cv.toBlob((b) => (b ? ok(b) : ko(new Error('Export impossible.'))), type, qualite));
 }
 
-function telechargerBlob(nom: string, b: Blob) {
+export function telechargerBlob(nom: string, b: Blob) {
   const url = URL.createObjectURL(b);
   const a = document.createElement('a');
   a.href = url; a.download = nom;
@@ -166,24 +166,6 @@ export async function versPdf(cv: HTMLCanvasElement, format: 'A4' | 'A5', titre:
 
 export async function telechargerPdf(cv: HTMLCanvasElement, nom: string, format: 'A4' | 'A5', titre: string) {
   telechargerBlob(nom, await versPdf(cv, format, titre));
-}
-
-/**
- * Partage par la messagerie du téléphone (Web Share avec fichier).
- * Renvoie false si le partage de fichier n'est pas disponible : le fichier est alors téléchargé.
- */
-export async function partager(fichier: Blob, nom: string, titre: string, texte: string): Promise<boolean> {
-  const f = new File([fichier], nom, { type: fichier.type });
-  if (navigator.canShare?.({ files: [f] })) {
-    try {
-      await navigator.share({ files: [f], title: titre, text: texte });
-      return true;
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return true; // annulé par l'utilisateur
-    }
-  }
-  telechargerBlob(nom, fichier);
-  return false;
 }
 
 export const versPng = (cv: HTMLCanvasElement) => blob(cv, 'image/png');

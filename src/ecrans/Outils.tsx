@@ -9,7 +9,9 @@ import {
 } from '../domain/simulateur';
 import { cheminSvg, encoderQR } from '../outils/qr';
 import { Icone, type NomIcone } from './icones';
-import { dessinerFiche, dessinerPlv, partager, telechargerPdf, versPdf, versPng } from '../outils/visuels';
+import { dessinerFiche, dessinerPlv, telechargerPdf, versPdf, versPng } from '../outils/visuels';
+import { lireParametresSimulation, mensualiteReproductible, partageApplication, partageFiche, partagePlv, partageSimulation } from '../domain/partage';
+import { BoutonPartager } from './Partage';
 
 type Outil = 'sim' | 'arg' | 'plv';
 
@@ -47,6 +49,9 @@ export function Outils() {
         </button>
       ))}
       <div className="note">Les gestes 2 et 3 du protocole reposent sur ces outils. Ce sont les deux demandes les plus fréquentes du réseau.</div>
+      <div className="sect">Partager l'application</div>
+      <BoutonPartager libelle="Envoyer le lien de l'application" partage={partageApplication(ORIGINE_PUBLIQUE)} />
+      <div className="note">Pour un collègue commercial ou chargé de clientèle : le lien d'accès, sans aucun identifiant. Chacun se connecte avec son agence et son matricule.</div>
     </>
   );
 }
@@ -72,7 +77,7 @@ function Montant({ id, libelle, valeur, onChange }: { id: string; libelle: strin
  */
 export function Simulateur({ publique = false }: { publique?: boolean }) {
   const [p, setP] = useState<ParametresSimulation>(() => {
-    if (publique) return PARAMETRES_DEFAUT;
+    if (publique) return lireParametresSimulation(window.location.search);
     try { return { ...PARAMETRES_DEFAUT, ...(JSON.parse(localStorage.getItem(CLE_SIM) ?? '{}') as Partial<ParametresSimulation>) }; }
     catch { return PARAMETRES_DEFAUT; }
   });
@@ -147,6 +152,13 @@ export function Simulateur({ publique = false }: { publique?: boolean }) {
         </table>
       )}
       <div className="note">{MENTION_SIMULATEUR}</div>
+      <div style={{ marginTop: 14 }}>
+        <BoutonPartager libelle={publique ? 'Partager ma simulation' : 'Envoyer la simulation au client'}
+          partage={partageSimulation(publique ? window.location.origin : ORIGINE_PUBLIQUE, p)} disabled={!(r.mensualite > 0)} />
+      </div>
+      {!publique && !mensualiteReproductible(p) && (
+        <div className="note">Le lien reprend le taux indicatif de {String(TAUX_DEFAUT).replace('.', ',')} % : la mensualité n'est donc pas citée dans le message.</div>
+      )}
     </>
   );
 }
@@ -180,11 +192,8 @@ function Fiche() {
         await telechargerPdf(await dessinerFiche(), 'DAA_fiche_argumentaire.pdf', 'A4', 'Fiche argumentaire Mourabaha Auto');
         return 'Fiche téléchargée (PDF, format A4).';
       })}><Icone nom="telecharger" taille={20} />{etat.cours ? 'Préparation…' : 'Télécharger la fiche'}</button>
-      <button className="btn bs" disabled={etat.cours} onClick={() => void lancer(async () => {
-        const pdf = await versPdf(await dessinerFiche(), 'A4', 'Fiche argumentaire Mourabaha Auto');
-        const ok = await partager(pdf, 'DAA_fiche_argumentaire.pdf', 'DAR AL AMANE — Mourabaha Auto', 'Fiche argumentaire Mourabaha Auto');
-        return ok ? '' : 'Partage indisponible sur cet appareil : la fiche a été téléchargée.';
-      })}><Icone nom="partager" taille={20} />Envoyer au conseiller</button>
+      <BoutonPartager libelle="Envoyer au conseiller" disabled={etat.cours} partage={partageFiche(ORIGINE_PUBLIQUE)}
+        fichier={{ nom: 'DAA_fiche_argumentaire.pdf', libelle: 'le PDF', preparer: async () => versPdf(await dessinerFiche(), 'A4', 'Fiche argumentaire Mourabaha Auto') }} />
       </div>
       {etat.message && <div className={etat.erreur ? 'al' : 'al g'} style={{ marginTop: 10 }}>{etat.message}</div>}
       <div className="note">À laisser au conseiller lors du geste 2. Une page, six arguments, aucun tarif.</div>
@@ -231,14 +240,10 @@ function Plv() {
         return 'PLV téléchargée (PDF, format A5, prête à imprimer).';
       })}><Icone nom="telecharger" taille={20} />{etat.cours ? 'Préparation…' : 'Télécharger pour impression'}</button>
       <div className="sect">Envoyer au showroom</div>
-      <button className="btn bs" disabled={etat.cours} onClick={() => void lancer(async () => {
-        const png = await versPng(await dessinerPlv(url));
-        const ok = await partager(png, 'DAA_PLV_Mourabaha_Auto.png', 'DAR AL AMANE — Mourabaha Auto',
-          'Mourabaha Auto — accord sous 24 heures. Simulez votre mensualité : ' + url);
-        return ok ? '' : 'Partage indisponible sur cet appareil : le visuel a été téléchargé.';
-      })}><Icone nom="partager" taille={20} />Partager le visuel</button>
+      <BoutonPartager libelle="Partager le visuel" disabled={etat.cours} partage={partagePlv(ORIGINE_PUBLIQUE)}
+        fichier={{ nom: 'DAA_PLV_Mourabaha_Auto.png', libelle: 'le visuel', preparer: async () => versPng(await dessinerPlv(url)) }} />
       {etat.message && <div className={etat.erreur ? 'al' : 'al g'} style={{ marginTop: 10 }}>{etat.message}</div>}
-      <div className="note">Le partage utilise l'application de messagerie du téléphone.</div>
+      <div className="note">WhatsApp, e-mail, SMS ou copie du message. Le visuel est joint quand le téléphone le permet.</div>
     </>
   );
 }
