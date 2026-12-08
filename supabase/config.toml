@@ -1,0 +1,13 @@
+# Configuration Supabase CLI (extrait utile au lot 1)
+project_id = "daa-animation-reseau"
+
+[auth]
+site_url = "http://localhost:5173"
+# Session persistante 30 jours (brief §3) : jeton court, rafraîchi automatiquement
+jwt_expiry = 3600
+enable_signup = false
+minimum_password_length = 6
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false

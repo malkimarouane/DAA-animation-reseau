@@ -1,3 +1,80 @@
 # Animation du réseau — DAR AL AMANE
 
-PWA de suivi de l'animation du réseau automobile. Le code arrive par pull request, lot par lot.
+Application mobile (PWA) de suivi de l'animation du réseau automobile de DAR AL AMANE.
+Le commercial consigne chaque passage en showroom en moins de deux minutes, en déroulant
+le protocole en cinq gestes, y compris sans réseau.
+
+**Lot 1 — Le protocole** : authentification, référentiel en cache, écran de visite,
+clôture, stockage hors ligne et synchronisation, fiche showroom en lecture.
+Le pilotage (lot 2) et les outils (lot 3) ne sont pas commencés.
+
+Le brief de développement fait foi pour la logique : [`docs/BRIEF-DEV.md`](docs/BRIEF-DEV.md).
+
+## Démarrer
+
+```bash
+npm install
+npm run dev        # sans .env : mode démonstration (29 showrooms embarqués, rien n'est envoyé)
+npm test           # règles de clôture, présence, couverture, file hors ligne
+npm run build
+```
+
+`npm run dev` tourne en mode démonstration ; pour le brancher au vrai projet, copier `.env.example` en `.env.local`.
+Le build de production (`npm run build`, Vercel) lit `.env.production` et se connecte au projet Supabase.
+
+## Supabase
+
+1. Projet : `daa-animation-reseau` (ref `hczyognquxalajxbjwtz`, organisation gratuite « DAA Animation réseau », eu-north-1).
+   Créé sans droits API automatiques et avec RLS automatique : les droits sont accordés par la migration `droits_api`.
+   Migrations et référentiel déjà appliqués le 7 déc. 2026 ; `supabase link --project-ref hczyognquxalajxbjwtz` pour la suite.
+2. `supabase db push` applique les nouvelles migrations de `supabase/migrations/`.
+3. Authentification : désactiver l'inscription publique et la confirmation d'e-mail.
+4. Comptes terrain : trois par agence. Connexion = agence choisie dans la liste (`src/domain/agences.ts`)
+   + matricule à 4 chiffres ; l'app essaie les comptes 1 à 3 de l'agence (le matricule désigne le bon).
+   Le matricule doit donc rester unique (contrainte `profils.matricule`). Création : `select admin.creer_compte('maarif', 2, '1234');` dans l'éditeur SQL.
+   La liste des 54 comptes du 7 déc. 2026 n'est PAS dans le dépôt (fichier privé du projet).
+   Ancienne méthode (mot de passe ≥ 6 caractères) : `node scripts/creer-compte.mjs "<agence>" <matricule> "<nom>" <rôle>`
+   (clé `service_role`, depuis un poste d'administration uniquement).
+5. `npm run types:supabase` régénère les types.
+
+Tests SQL sans Supabase (Postgres 15+ local) :
+
+```bash
+psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261207224339_lot1_protocole.sql \
+  -f supabase/migrations/20261207224345_droits_api.sql \
+  -f supabase/migrations/20261207224435_durcissement.sql \
+  -f supabase/migrations/20261207225150_villes.sql -f supabase/migrations/20261207225201_agences_comptes.sql \
+  -f supabase/seed.sql -f supabase/tests/lot1_regles.sql
+```
+
+## Hors ligne
+
+- L'application entière est mise en cache par le service worker : elle s'ouvre en mode avion.
+- Référentiel (showrooms, contacts, derniers passages) en IndexedDB, rafraîchi à chaque synchronisation.
+- Une visite clôturée est d'abord écrite sur le téléphone (`pending`), puis envoyée par la RPC
+  `enregistrer_visite` au retour du réseau, à l'ouverture et au retour au premier plan.
+- La RPC est idempotente (identifiant généré par le téléphone) : un renvoi ne duplique ni n'écrase rien.
+- Une visite refusée par le serveur reste sur le téléphone, signalée par un bandeau.
+- La visite en cours de saisie survit à la fermeture de l'application.
+
+## Règles de gestion (brief §6)
+
+| Réf | Où |
+|---|---|
+| RM-01, RM-02 | `src/domain/protocole.ts` (`peutCloturer`, `estConforme`) et recalcul serveur dans `enregistrer_visite` |
+| RM-03, RM-04 | `gestePeutEtreRealise` + contrôle serveur |
+| RM-05 | `src/domain/reseau.ts` (`evaluerPresence`) : seuls `presence_geo` et `distance_m` sont stockés |
+| RM-06 | `estCouvert` (jours calendaires, fuseau Africa/Casablanca) |
+| RM-07, RM-08 | lot 2 (table `alertes` déjà créée) |
+| RM-09 | index `contacts_nom_normalise` + fusion dans la RPC et en local |
+| RM-10 | triggers `*_immuables`, aucune politique update/delete |
+| RM-11 | RLS `visites_*` ; `derniers_passages()` n'expose que la date, sans auteur |
+| RM-12 | confirmation à la clôture dans `Protocole.tsx` |
+
+## Déploiement
+
+Vercel : importer le dépôt (framework Vite détecté, `npm run build`, sortie `dist`). Aucune variable
+à saisir : `.env.production` fournit l'URL Supabase et la clé publishable. Chaque branche poussée
+obtient une URL de prévisualisation ; la production suit `main`. Les URL de prévisualisation sont
+protégées par la connexion Vercel par défaut (Settings > Deployment Protection) : à désactiver pour
+un test sur le téléphone d'un commercial.
