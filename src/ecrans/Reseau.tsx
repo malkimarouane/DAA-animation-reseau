@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { Reseau as R } from '../lib/donnees';
+import { Icone } from './icones';
 import { anciennete, BandeauSync, enRetard, groupeAffiche, nomShowroom, pluriel } from './commun';
 
 const STATUTS = ['Tous', 'À relancer', 'Suivis', 'Sans financeur'] as const;
@@ -29,10 +30,10 @@ export function Reseau({ reseau, onFiche }: { reseau: R; onFiche: (id: string) =
     <>
       <BandeauSync reseau={reseau} />
       <div className="sect">Filtrer</div>
-      <div className="chips" style={{ marginBottom: 7 }}>
+      <div className="chips" style={{ marginBottom: 10 }}>
         {VILLES.map((v) => <button key={v} className={`chip${ville === v ? ' on' : ''}`} onClick={() => setVille(v)}>{v}</button>)}
       </div>
-      <div className="chips" style={{ marginBottom: 13 }}>
+      <div className="chips" style={{ marginBottom: 14 }}>
         {STATUTS.map((v) => <button key={v} className={`chip d${statut === v ? ' on' : ''}`} onClick={() => setStatut(v)}>{v}</button>)}
       </div>
       <div className="note" style={{ margin: '0 0 11px' }}>
@@ -43,11 +44,11 @@ export function Reseau({ reseau, onFiche }: { reseau: R; onFiche: (id: string) =
         return (
           <button key={s.id} className="it" onClick={() => onFiche(s.id)}>
             <span className={`pt ${enRetard(j) ? 'pt2' : 'pv'}`} />
-            <span style={{ minWidth: 0 }}>
+            <span className="itc">
               <span className="itt">{nomShowroom(s)}</span>
               <span className="its">{groupeAffiche(s)} · {pluriel(c, 'contact')}{s.financeur === 'Aucun' ? ' · sans financeur' : ''}</span>
             </span>
-            <span className="itr"><span className="its">{j === null ? '—' : `${j} j`}</span></span>
+            <span className="itr"><span className={`tag ${enRetard(j) ? 'tt' : 'tv'}`}>{j === null ? 'jamais' : `${j} j`}</span><Icone nom="chevron" /></span>
           </button>
         );
       })}

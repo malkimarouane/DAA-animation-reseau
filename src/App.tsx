@@ -9,21 +9,40 @@ import { Entete } from './ecrans/Entete';
 import { Fiche } from './ecrans/Fiche';
 import { Protocole } from './ecrans/Protocole';
 import { Reseau } from './ecrans/Reseau';
+import { Pilotage } from './ecrans/Pilotage';
+import { Outils } from './ecrans/Outils';
+import { SimulateurPublic } from './ecrans/SimulateurPublic';
 import { nouvelleVisite } from './domain/protocole';
+import { Icone, type NomIcone } from './ecrans/icones';
 
 const CLE_VISITE = 'daa-visite-en-cours';
 
+const ONGLETS: readonly (readonly [Onglet, NomIcone, string])[] = [
+  ['visite', 'visite', 'Visite'], ['reseau', 'reseau', 'Réseau'], ['pilotage', 'pilotage', 'Pilotage'], ['outils', 'outils', 'Outils'],
+];
+
 export function App() {
+  // lot 3 : page publique du simulateur, ouverte par le QR code de la PLV
+  if (window.location.pathname.replace(/\/$/, '') === '/simulateur') return <SimulateurPublic />;
+  return <AppConnectee />;
+}
+
+function AppConnectee() {
   const [session, setSession] = useState<Session | null>(() => sessionLocale());
   if (!session) return <Connexion onConnecte={setSession} />;
   return <Application session={session} onDeconnecte={() => setSession(null)} />;
 }
 
-type Onglet = 'visite' | 'reseau';
+type Onglet = 'visite' | 'reseau' | 'pilotage' | 'outils';
+
+/** RM-11 : le pilotage agrégé est réservé aux rôles manager et direction. */
+const accesPilotage = (role: string) => role === 'manager' || role === 'direction';
 
 function Application({ session, onDeconnecte }: { session: Session; onDeconnecte: () => void }) {
   const reseau = useReseau(session.user_id);
-  const [onglet, setOnglet] = useState<Onglet>('visite');
+  const pilotage = accesPilotage(session.profil.role);
+  // la direction arrive sur le pilotage ; le terrain sur la liste des visites (§8.1)
+  const [onglet, setOnglet] = useState<Onglet>(session.profil.role === 'direction' ? 'pilotage' : 'visite');
   const [fiche, setFiche] = useState<string | null>(null);
   const [flash, setFlash] = useState('');
   // la visite en cours survit à un rechargement ou à une fermeture de l'application
@@ -76,9 +95,14 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
       />
     );
   } else if (showroomFiche) {
-    corps = <Fiche showroom={showroomFiche} reseau={reseau} onRetour={() => setFiche(null)} onDemarrer={demarrer} />;
+    corps = <Fiche showroom={showroomFiche} reseau={reseau} onRetour={() => setFiche(null)} onDemarrer={demarrer}
+      retour={onglet === 'pilotage' ? 'Pilotage' : 'Réseau'} />;
   } else if (onglet === 'visite') {
     corps = <Accueil reseau={reseau} ville={session.profil.ville} onDemarrer={demarrer} />;
+  } else if (onglet === 'pilotage' && pilotage) {
+    corps = <Pilotage onFiche={setFiche} />;
+  } else if (onglet === 'outils') {
+    corps = <Outils />;
   } else {
     corps = <Reseau reseau={reseau} onFiche={setFiche} />;
   }
@@ -89,14 +113,14 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
       {!supabaseConfigure && <div className="demo">Mode démonstration — aucune donnée n'est envoyée</div>}
       <Entete profil={session.profil} onDeconnexion={visite ? undefined : quitter} />
       <div className="bd">
-        {flash && <div className="al g">{flash}</div>}
+        {flash && <div className="al g" role="status"><Icone nom="coche" taille={20} />{flash}</div>}
         {corps}
       </div>
       {navigation && (
         <nav className="nav">
-          {([['visite', '◎', 'Visite'], ['reseau', '▤', 'Réseau']] as const).map(([k, i, l]) => (
-            <button key={k} className={onglet === k ? 'on' : ''} onClick={() => setOnglet(k)}>
-              <span className="ni">{i}</span>{l}
+          {ONGLETS.filter(([k]) => k !== 'pilotage' || pilotage).map(([k, i, l]) => (
+            <button key={k} className={onglet === k ? 'on' : ''} onClick={() => setOnglet(k)} aria-current={onglet === k ? 'page' : undefined}>
+              <span className="ni"><Icone nom={i} /></span>{l}
             </button>
           ))}
         </nav>

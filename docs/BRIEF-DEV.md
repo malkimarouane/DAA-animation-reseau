@@ -1,7 +1,7 @@
 # Brief de développement — Animation du réseau automobile
 
 **DAR AL AMANE · Saham Bank** — Direction Animation Auto
-Document de cadrage destiné à l'agent de développement. Version 1.1 — décembre 2026 (§14 : charte DAR AL AMANE).
+Document de cadrage destiné à l'agent de développement. Version 1.2 — décembre 2026 (§14 : charte DAR AL AMANE v2.0).
 
 ---
 
@@ -472,22 +472,48 @@ coordonnées exactes par point de vente sont à relever lors du pilote.
 
 ## 14. Identité visuelle
 
-Charte DAR AL AMANE validée le 7 décembre 2026 (remplace la palette verte de la version 1).
-Référence : `charte/prototype-animation-reseau-charte-DAA-v2.html` et le logo officiel
-`charte/logo-dar-al-amane.png`.
+Charte DAR AL AMANE **version 2.0**, adoptée le 8 décembre 2026 (refonte visuelle ; remplace la
+version du 7 décembre). Logo officiel inchangé : `charte/logo-dar-al-amane.png`.
 
 ```
-Orange du logo         #E97124        Orange foncé (boutons, texte blanc)  #C95A14
-Orange pâle (fonds)    #FDF1E8        Orange moyen (bordures)              #F2AE80
-Anthracite (bandeau)   #262A2D        Bleu pétrole (liens, infos)          #077893
-Bleu pétrole pâle      #E6F2F5        Rouge alerte                         #B3261E
-Rouge alerte pâle      #FBEAE9        Papier                               #F4F4F6
-Gris secondaire        #686C71        Trait                                #E3E3E7
+Rôle                              Couleur    Usage
+Orange DAA                        #E97124    Logo, accents, jauges, onglet actif. Jamais en texte sur fond clair.
+Orange action (fond de bouton)    #BE5410    Bouton principal, texte blanc (4,7:1).
+Orange texte                      #AD4C0E    Texte orange sur ivoire (4,7:1).
+Orange pâle                       #FCEBDD    Fond de l'onglet actif, bandeau démonstration.
+Vert clair                        #5CA785    Boutons secondaires (contour), pictogrammes, réussite, jauges de couverture.
+Vert foncé (texte)                #2F6E52    Texte des boutons secondaires et des liens (6,0:1 sur blanc).
+Vert pâle                         #E3F0E9    Fond des choix sélectionnés et des pastilles d'icône.
+Ivoire                            #F0EDDE    Fond de page principal.
+Sable                             #F5F2EB    Fond de section alterné.
+Blanc                             #FFFFFF    Cartes.
+Anthracite                        #262A2D    Texte principal (12,3:1 sur ivoire), carte de résultat.
+Gris secondaire                   #5E6166    Texte secondaire (5,3:1 sur ivoire).
+Trait                             #E2DCC8    Filets et bordures.
+Rouge alerte                      #B3261E    Alertes et retards uniquement (5,6:1 sur ivoire).
 ```
 
-Police Open Sans (repli Arial), chiffres tabulaires. Cartes arrondies (8 à 12 px) avec ombres
-légères. L'orange porte l'institution ; le rouge ne sert qu'à l'alerte et au retard — jamais
-l'orange pour une alerte, jamais le rouge pour la décoration.
+**Contrastes (WCAG 2.1 AA).** Le blanc sur l'orange du logo (3,1:1) et sur le vert clair (2,9:1)
+est insuffisant pour du texte courant : les boutons utilisent donc l'orange action #BE5410
+(texte blanc) et, pour le secondaire, un contour vert clair avec un texte vert foncé #2F6E52.
+L'orange #E97124 reste réservé aux surfaces sans texte courant (logo, jauges, accents).
+
+**Hiérarchie des boutons.**
+- Principal (`.bp`) : orange plein, un seul par écran — Se connecter, Geste réalisé, Clôturer la visite, Télécharger.
+- Secondaire (`.bs`) : fond blanc, contour vert clair, texte vert foncé — Vérifier ma position, Ouvrir le simulateur, Partager, Exporter.
+- Discret (`.bq`) : texte seul — Non réalisable (rouge), Annuler.
+- Zones tactiles : 54 px de haut pour les boutons, 42 px pour les puces de choix, 50 px pour les champs.
+- Un choix sélectionné (puce) est vert avec une coche, pour ne jamais le confondre avec une action (orange).
+
+**Composition.** Police Open Sans (repli Arial), chiffres tabulaires. Cartes blanches arrondies
+(16 px), ombres légères, pictogrammes au trait dans des pastilles vert pâle. Bandeau blanc avec le
+logo ; navigation basse blanche, onglet actif orange. Les sections longues alternent ivoire et sable.
+L'orange porte l'institution ; le rouge ne sert qu'à l'alerte et au retard.
+
+**Documents imprimables.** Fiche argumentaire (A4) : bandeau ivoire, filet orange, cartes
+alternées sable / blanc, pastilles vert clair. PLV (A5) : bandeau orange avec le logo, fond ivoire,
+accroche anthracite et orange texte, QR code sur cartouche blanc liseré vert, appel à l'action
+sur pastille vert foncé.
 
 Écran de connexion : Identifiant = agence ; Mot de passe = matricule du CCP ou de l'Animateur ;
 session conservée 30 jours sur l'appareil.
