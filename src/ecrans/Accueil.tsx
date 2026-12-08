@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { memeJour } from '../domain/reseau';
 import type { Showroom } from '../domain/types';
 import type { Reseau } from '../lib/donnees';
+import { Icone } from './icones';
 import { anciennete, bassin, BandeauSync, enRetard, groupeAffiche, nomShowroom } from './commun';
 
 const CLE_VILLE = 'daa-ville-accueil';
@@ -54,27 +55,43 @@ export function Accueil({ reseau, ville: villeAgence, onDemarrer }: { reseau: Re
       <BandeauSync reseau={reseau} />
       <div className="sect">Aujourd'hui</div>
       <div className="kpis">
-        <div className="kpi"><div className="kv">{duJour}</div><div className="kl">visites consignées</div></div>
         <div className="kpi">
+          <div className="kpi-i"><Icone nom="visite" taille={19} /></div>
+          <div className="kv">{duJour}</div><div className="kl">visites consignées</div>
+        </div>
+        <div className="kpi">
+          <div className="kpi-i"><Icone nom="horloge" taille={19} /></div>
           <div className={`kv${retard.length > 10 ? ' w' : ''}`}>{retard.length}</div>
           <div className="kl">{`sites de ${ville} sans passage depuis 30 jours`}</div>
         </div>
       </div>
-      <div className="sect">Démarrer une visite</div>
-      <label className="lbl" htmlFor="ac-ville">Ville</label>
-      <select className="inp" id="ac-ville" value={ville} onChange={(e) => choisirVille(e.target.value)} style={{ marginBottom: 9 }}>
-        {villes.map((v) => <option key={v} value={v}>{v}</option>)}
-      </select>
-      <label className="lbl" htmlFor="ac-pdv">Point de vente</label>
-      <select className="inp" id="ac-pdv" value={pdv} onChange={(e) => { setPdv(e.target.value); setQ(''); }} style={{ marginBottom: 9 }}>
-        <option value="">Tous les points de vente ({pointsDeVente.length})</option>
-        {pointsDeVente.map(([nom, zone]) => <option key={nom} value={nom}>{zone && zone !== '—' && zone !== nom ? `${nom} — ${zone}` : nom}</option>)}
-      </select>
-      {!pdv && (
-        <input className="inp" placeholder="Ou rechercher une marque…" value={q}
-          onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 9 }} />
-      )}
-      <div className="note" style={{ margin: '0 0 9px' }}>
+      <div className="zone">
+        <div className="sect">Démarrer une visite</div>
+        <div className="champ">
+          <label className="lbl" htmlFor="ac-ville"><span className="etape">1</span>Ville</label>
+          <select className="inp" id="ac-ville" value={ville} onChange={(e) => choisirVille(e.target.value)}>
+            {villes.map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </div>
+        <div className="champ">
+          <label className="lbl" htmlFor="ac-pdv"><span className="etape">2</span>Point de vente</label>
+          <select className="inp" id="ac-pdv" value={pdv} onChange={(e) => { setPdv(e.target.value); setQ(''); }}>
+            <option value="">Tous les points de vente ({pointsDeVente.length})</option>
+            {pointsDeVente.map(([nom, zone]) => <option key={nom} value={nom}>{zone && zone !== '—' && zone !== nom ? `${nom} — ${zone}` : nom}</option>)}
+          </select>
+        </div>
+        {!pdv && (
+          <div className="cherche">
+            <Icone nom="recherche" taille={20} />
+            <input className="inp" placeholder="Ou rechercher une marque…" value={q} aria-label="Rechercher une marque"
+              onChange={(e) => setQ(e.target.value)} />
+          </div>
+        )}
+      </div>
+      <div className="sect" style={{ marginTop: 0 }}>
+        <span className="etape">3</span>{pdv ? 'Marque visitée' : recherche ? 'Résultats' : 'À visiter en priorité'}
+      </div>
+      <div className="note" style={{ margin: '-4px 0 12px' }}>
         {pdv ? 'Choisissez la marque visitée pour démarrer.'
           : recherche ? `${base.length} résultat${base.length > 1 ? 's' : ''} à ${ville}.`
             : 'Priorité affichée : les points de vente en retard de passage.'}
@@ -82,12 +99,15 @@ export function Accueil({ reseau, ville: villeAgence, onDemarrer }: { reseau: Re
       {!base.length && <div className="vide">Aucun point de vente ne correspond.</div>}
       {(pdv ? base : base.slice(0, 12)).map(({ s, j }) => (
         <button key={s.id} className="it" onClick={() => onDemarrer(s.id)}>
-          <span className={`pt ${enRetard(j) ? 'pt2' : 'pv'}`} />
-          <span>
+          <span className="iti"><Icone nom="voiture" /></span>
+          <span className="itc">
             <span className="itt">{nomShowroom(s)}</span>
             <span className="its">{s.point_de_vente ? `${s.point_de_vente} · ` : ''}{groupeAffiche(s)}</span>
+            <span className={`tag ${enRetard(j) ? 'tt' : 'tv'}`} style={{ marginTop: 6 }}>
+              {j === null ? 'Jamais visité' : j === 0 ? "Visité aujourd'hui" : `Dernier passage il y a ${j} j`}
+            </span>
           </span>
-          <span className="itr"><span className="its">{j === null ? 'jamais visité' : j === 0 ? "aujourd'hui" : `il y a ${j} j`}</span></span>
+          <span className="itr"><Icone nom="chevron" /></span>
         </button>
       ))}
     </>

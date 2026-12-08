@@ -8,14 +8,15 @@ import {
   DUREES, MENTION_SIMULATEUR, PARAMETRES_DEFAUT, TAUX_DEFAUT, dh, echeancier, simuler, type ParametresSimulation,
 } from '../domain/simulateur';
 import { cheminSvg, encoderQR } from '../outils/qr';
+import { Icone, type NomIcone } from './icones';
 import { dessinerFiche, dessinerPlv, partager, telechargerPdf, versPdf, versPng } from '../outils/visuels';
 
 type Outil = 'sim' | 'arg' | 'plv';
 
-const LISTE: readonly (readonly [Outil, string, string])[] = [
-  ['sim', 'Simulateur Mourabaha Auto', 'Mensualité et échéancier, à dérouler devant le conseiller.'],
-  ['arg', 'Fiche argumentaire', 'Une page, les six arguments à laisser au plateau.'],
-  ['plv', 'PLV numérique', 'Le visuel à afficher ou à envoyer au showroom.'],
+const LISTE: readonly (readonly [Outil, string, string, NomIcone])[] = [
+  ['sim', 'Simulateur Mourabaha Auto', 'Mensualité et échéancier, à dérouler devant le conseiller.', 'calcul'],
+  ['arg', 'Fiche argumentaire', 'Une page, les six arguments à laisser au plateau.', 'document'],
+  ['plv', 'PLV numérique', 'Le visuel à afficher ou à envoyer au showroom.', 'qr'],
 ];
 
 /** Adresse publique de production : c'est elle que le QR code imprimé doit porter. */
@@ -28,7 +29,7 @@ export function Outils() {
   if (outil) {
     return (
       <>
-        <button className="bk" onClick={() => setOutil(null)}>← Outils</button>
+        <button className="bk" onClick={() => setOutil(null)}><Icone nom="retour" taille={20} />Outils</button>
         {outil === 'sim' && <Simulateur />}
         {outil === 'arg' && <Fiche />}
         {outil === 'plv' && <Plv />}
@@ -38,10 +39,11 @@ export function Outils() {
   return (
     <>
       <div className="sect">Outils d'animation</div>
-      {LISTE.map(([k, t, s]) => (
-        <button key={k} className="it" onClick={() => setOutil(k)}>
-          <span><span className="itt">{t}</span><span className="its">{s}</span></span>
-          <span className="itr" style={{ color: 'var(--gris)' }}>›</span>
+      {LISTE.map(([k, t, s, i]) => (
+        <button key={k} className="it" style={{ minHeight: 84 }} onClick={() => setOutil(k)}>
+          <span className="iti"><Icone nom={i} /></span>
+          <span className="itc"><span className="itt">{t}</span><span className="its">{s}</span></span>
+          <span className="itr"><Icone nom="chevron" /></span>
         </button>
       ))}
       <div className="note">Les gestes 2 et 3 du protocole reposent sur ces outils. Ce sont les deux demandes les plus fréquentes du réseau.</div>
@@ -57,7 +59,7 @@ const CLE_SIM = 'daa-simulateur';
 function Montant({ id, libelle, valeur, onChange }: { id: string; libelle: string; valeur: number; onChange: (x: number) => void }) {
   return (
     <>
-      <label className="lbl" htmlFor={id} style={{ marginTop: 10 }}>{libelle}</label>
+      <label className="lbl" htmlFor={id} style={{ marginTop: 14 }}>{libelle}</label>
       <input className="inp" id={id} type="number" inputMode="numeric" min={0} step={1000}
         value={Number.isFinite(valeur) ? valeur : ''} onChange={(e) => onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))} />
     </>
@@ -89,7 +91,7 @@ export function Simulateur({ publique = false }: { publique?: boolean }) {
         <Montant id="sim-prix" libelle="Prix du véhicule (DH)" valeur={p.prix} onChange={maj('prix')} />
         <Montant id="sim-apport" libelle="Apport du client (DH)" valeur={p.apport} onChange={maj('apport')} />
         {apportTrop && <div className="note" style={{ color: 'var(--alerte)' }}>L'apport dépasse le prix du véhicule.</div>}
-        <span className="lbl" style={{ marginTop: 10 }}>Durée</span>
+        <span className="lbl" style={{ marginTop: 14 }}>Durée</span>
         <div className="chips">
           {DUREES.map((d) => (
             <button key={d} className={`chip${p.duree === d ? ' on' : ''}`} onClick={() => setP((v) => ({ ...v, duree: d }))}>{d} mois</button>
@@ -99,12 +101,12 @@ export function Simulateur({ publique = false }: { publique?: boolean }) {
           <div className="note" style={{ marginTop: 12 }}>Taux de marge indicatif : {String(TAUX_DEFAUT).replace('.', ',')} % par an.</div>
         ) : (
           <>
-            <label className="lbl" htmlFor="sim-taux" style={{ marginTop: 12 }}>Taux de marge annuel</label>
+            <label className="lbl" htmlFor="sim-taux" style={{ marginTop: 14 }}>Taux de marge annuel</label>
             <input className="inp" id="sim-taux" type="number" inputMode="decimal" step={0.1} min={0} disabled={p.easy}
               value={Number.isFinite(p.taux) ? p.taux : ''} onChange={(e) => maj('taux')(e.target.value === '' ? Number.NaN : Number(e.target.value))} />
           </>
         )}
-        <div className="chips" style={{ marginTop: 10 }}>
+        <div className="chips" style={{ marginTop: 14 }}>
           <button className={`chip${p.easy ? ' on' : ''}`} onClick={() => setP((v) => ({ ...v, easy: !v.easy }))}>
             Mourabaha Easy — sans surcoût
           </button>
@@ -114,7 +116,7 @@ export function Simulateur({ publique = false }: { publique?: boolean }) {
 
       <div className="res" aria-live="polite">
         <div className="resl">Mensualité</div>
-        <div className="resv">{dh(r.mensualite)} <span style={{ fontSize: 16, fontWeight: 400 }}>DH</span></div>
+        <div className="resv">{dh(r.mensualite)} <span style={{ fontSize: 17, fontWeight: 600 }}>DH / mois</span></div>
         <div className="resd">
           Montant financé {dh(r.capital)} DH sur {p.duree} mois<br />
           Marge totale {dh(r.marge)} DH · Coût total {dh(r.cout_total)} DH
@@ -130,7 +132,7 @@ export function Simulateur({ publique = false }: { publique?: boolean }) {
         ))}
       </div>
       {ech.length > 0 && (
-        <button className="lk" style={{ marginBottom: 9 }} onClick={() => setToutVoir((x) => !x)}>
+        <button className="lk" style={{ marginBottom: 8 }} onClick={() => setToutVoir((x) => !x)}>
           {toutVoir ? 'Masquer le détail' : `Détail des ${ech.length} échéances`}
         </button>
       )}
@@ -168,17 +170,22 @@ function Fiche() {
     <>
       <div className="sect">Fiche argumentaire</div>
       {ARGUMENTS.map(([t, x]) => (
-        <div key={t} className="card"><div className="ct" style={{ fontSize: 14.5 }}>{t}</div><div className="cm">{x}</div></div>
+        <div key={t} className="card" style={{ display: 'flex', gap: 12 }}>
+          <span className="iti" style={{ width: 34, height: 34, borderRadius: 10, fontWeight: 700, fontSize: 14 }}>{ARGUMENTS.findIndex((a) => a[0] === t) + 1}</span>
+          <div><div className="ct" style={{ fontSize: 15 }}>{t}</div><div className="cm">{x}</div></div>
+        </div>
       ))}
+      <div className="pile" style={{ marginTop: 16 }}>
       <button className="btn bp" disabled={etat.cours} onClick={() => void lancer(async () => {
         await telechargerPdf(await dessinerFiche(), 'DAA_fiche_argumentaire.pdf', 'A4', 'Fiche argumentaire Mourabaha Auto');
         return 'Fiche téléchargée (PDF, format A4).';
-      })}>{etat.cours ? 'Préparation…' : 'Télécharger la fiche'}</button>
-      <button className="btn bs" style={{ marginTop: 8 }} disabled={etat.cours} onClick={() => void lancer(async () => {
+      })}><Icone nom="telecharger" taille={20} />{etat.cours ? 'Préparation…' : 'Télécharger la fiche'}</button>
+      <button className="btn bs" disabled={etat.cours} onClick={() => void lancer(async () => {
         const pdf = await versPdf(await dessinerFiche(), 'A4', 'Fiche argumentaire Mourabaha Auto');
         const ok = await partager(pdf, 'DAA_fiche_argumentaire.pdf', 'DAR AL AMANE — Mourabaha Auto', 'Fiche argumentaire Mourabaha Auto');
         return ok ? '' : 'Partage indisponible sur cet appareil : la fiche a été téléchargée.';
-      })}>Envoyer au conseiller</button>
+      })}><Icone nom="partager" taille={20} />Envoyer au conseiller</button>
+      </div>
       {etat.message && <div className={etat.erreur ? 'al' : 'al g'} style={{ marginTop: 10 }}>{etat.message}</div>}
       <div className="note">À laisser au conseiller lors du geste 2. Une page, six arguments, aucun tarif.</div>
     </>
@@ -206,25 +213,30 @@ function Plv() {
     <>
       <div className="sect">PLV numérique</div>
       <div className="plv">
-        <div style={{ fontSize: 11, letterSpacing: 0.4, color: 'rgba(255,255,255,.7)' }}>{PLV.entite}</div>
-        <div className="plvm" style={{ marginTop: 11 }}>{PLV.accroche[0]}<br />{PLV.accroche[1]}</div>
-        <div className="plvs">{PLV.sous_titre[0]}<br />{PLV.sous_titre[1]}</div>
-        <Qr texte={url} taille={132} />
-        <div className="plvs" style={{ fontWeight: 700, color: '#fff' }}>{PLV.qr}</div>
+        <div className="plv-h">
+          <img src="/logo.png" alt="DAR AL AMANE" />
+          <div className="plv-e">{PLV.entite}</div>
+        </div>
+        <div className="plv-c">
+          <div className="plvm">{PLV.accroche[0]}<br /><em>{PLV.accroche[1]}</em></div>
+          <div className="plvs">{PLV.sous_titre[0]}<br />{PLV.sous_titre[1]}</div>
+          <Qr texte={url} taille={140} />
+          <div className="plv-q"><Icone nom="qr" taille={18} />{PLV.qr}</div>
+        </div>
       </div>
       <div className="note">Le QR code ouvre le simulateur public : <span style={{ wordBreak: 'break-all' }}>{url}</span></div>
       <div className="note">Format destiné au comptoir et au bureau du conseiller. Le geste 2 consiste à en déposer un exemplaire et à consigner le dépôt, ce qui alimente le suivi de la part d'affichage.</div>
-      <button className="btn bp" style={{ marginTop: 12 }} disabled={etat.cours} onClick={() => void lancer(async () => {
+      <button className="btn bp" style={{ marginTop: 14 }} disabled={etat.cours} onClick={() => void lancer(async () => {
         await telechargerPdf(await dessinerPlv(url), 'DAA_PLV_Mourabaha_Auto.pdf', 'A5', 'PLV Mourabaha Auto');
         return 'PLV téléchargée (PDF, format A5, prête à imprimer).';
-      })}>{etat.cours ? 'Préparation…' : 'Télécharger pour impression'}</button>
+      })}><Icone nom="telecharger" taille={20} />{etat.cours ? 'Préparation…' : 'Télécharger pour impression'}</button>
       <div className="sect">Envoyer au showroom</div>
       <button className="btn bs" disabled={etat.cours} onClick={() => void lancer(async () => {
         const png = await versPng(await dessinerPlv(url));
         const ok = await partager(png, 'DAA_PLV_Mourabaha_Auto.png', 'DAR AL AMANE — Mourabaha Auto',
           'Mourabaha Auto — accord sous 24 heures. Simulez votre mensualité : ' + url);
         return ok ? '' : 'Partage indisponible sur cet appareil : le visuel a été téléchargé.';
-      })}>Partager le visuel</button>
+      })}><Icone nom="partager" taille={20} />Partager le visuel</button>
       {etat.message && <div className={etat.erreur ? 'al' : 'al g'} style={{ marginTop: 10 }}>{etat.message}</div>}
       <div className="note">Le partage utilise l'application de messagerie du téléphone.</div>
     </>

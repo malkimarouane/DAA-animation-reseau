@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { connexion, type Session } from '../lib/auth';
 import { AGENCES, PILOTAGE } from '../domain/agences';
+import { Icone } from './icones';
 
 const CLE_AGENCE = 'daa-derniere-agence';
 const CASA = AGENCES.filter((a) => a.ville === 'Casablanca');
@@ -43,7 +44,7 @@ export function Connexion({ onConnecte }: { onConnecte: (s: Session) => void }) 
       <form className="lg-f" onSubmit={soumettre} autoComplete="on" noValidate>
         <div className="lg-h">Connexion</div>
         <div className="lg-hs">Identifiez-vous pour consigner vos passages en showroom.</div>
-        {erreur && <div className="lg-err">{erreur}</div>}
+        {erreur && <div className="lg-err" role="alert"><Icone nom="alerte" taille={18} />{erreur}</div>}
         <div className="lg-fd">
           <label className="lbl" htmlFor="lg-id">Agence</label>
           <select className="inp" id="lg-id" name="agence" value={identifiant} onChange={(e) => setIdentifiant(e.target.value)}>
@@ -68,8 +69,8 @@ export function Connexion({ onConnecte }: { onConnecte: (s: Session) => void }) 
           </div>
           <div className="lg-aide">Votre matricule personnel, remis par l'Animation Auto.</div>
         </div>
-        <button className="btn bp" type="submit" style={{ marginTop: 22 }} disabled={envoi}>
-          {envoi ? 'Connexion…' : 'Se connecter'}
+        <button className="btn bp" type="submit" style={{ marginTop: 26 }} disabled={envoi}>
+          {envoi ? 'Connexion…' : <>Se connecter <Icone nom="chevron" taille={20} /></>}
         </button>
         <div className="lg-ft">Session conservée 30 jours sur cet appareil.<br />Usage interne — DAR AL AMANE, Saham Bank.</div>
       </form>

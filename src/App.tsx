@@ -13,11 +13,12 @@ import { Pilotage } from './ecrans/Pilotage';
 import { Outils } from './ecrans/Outils';
 import { SimulateurPublic } from './ecrans/SimulateurPublic';
 import { nouvelleVisite } from './domain/protocole';
+import { Icone, type NomIcone } from './ecrans/icones';
 
 const CLE_VISITE = 'daa-visite-en-cours';
 
-const ONGLETS: readonly (readonly [Onglet, string, string])[] = [
-  ['visite', '◎', 'Visite'], ['reseau', '▤', 'Réseau'], ['pilotage', '◫', 'Pilotage'], ['outils', '◈', 'Outils'],
+const ONGLETS: readonly (readonly [Onglet, NomIcone, string])[] = [
+  ['visite', 'visite', 'Visite'], ['reseau', 'reseau', 'Réseau'], ['pilotage', 'pilotage', 'Pilotage'], ['outils', 'outils', 'Outils'],
 ];
 
 export function App() {
@@ -112,14 +113,14 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
       {!supabaseConfigure && <div className="demo">Mode démonstration — aucune donnée n'est envoyée</div>}
       <Entete profil={session.profil} onDeconnexion={visite ? undefined : quitter} />
       <div className="bd">
-        {flash && <div className="al g">{flash}</div>}
+        {flash && <div className="al g" role="status"><Icone nom="coche" taille={20} />{flash}</div>}
         {corps}
       </div>
       {navigation && (
         <nav className="nav">
           {ONGLETS.filter(([k]) => k !== 'pilotage' || pilotage).map(([k, i, l]) => (
-            <button key={k} className={onglet === k ? 'on' : ''} onClick={() => setOnglet(k)}>
-              <span className="ni">{i}</span>{l}
+            <button key={k} className={onglet === k ? 'on' : ''} onClick={() => setOnglet(k)} aria-current={onglet === k ? 'page' : undefined}>
+              <span className="ni"><Icone nom={i} /></span>{l}
             </button>
           ))}
         </nav>

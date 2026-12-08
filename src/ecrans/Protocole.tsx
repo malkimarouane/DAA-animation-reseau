@@ -12,6 +12,7 @@ import type { Contact, EtatGestes, NumeroGeste, Showroom, VisiteCloturee, Visite
 import { dateFR, groupeAffiche, mmss, nomShowroom, pluriel } from './commun';
 import { Dialogue } from './Dialogue';
 import { Simulateur } from './Outils';
+import { Icone } from './icones';
 
 interface Props {
   visite: VisiteEnCours;
@@ -100,52 +101,61 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
   if (simulateur) {
     return (
       <>
-        <button className="bk" onClick={() => setSimulateur(false)}>← Retour à la visite</button>
+        <button className="bk" onClick={() => setSimulateur(false)}><Icone nom="retour" taille={20} />Retour à la visite</button>
         <Simulateur />
-        <button className="btn bp" style={{ marginTop: 12 }} onClick={() => {
+        <button className="btn bp" style={{ marginTop: 14 }} onClick={() => {
           saisir((e) => ({ ...e, g3: { ...e.g3, demos: e.g3.demos + 1 } }));
           setSimulateur(false);
-        }}>Compter cette simulation et revenir</button>
+        }}><Icone nom="coche" taille={20} />Compter cette simulation et revenir</button>
       </>
     );
   }
 
   return (
     <>
-      <button className="bk" onClick={() => setDialogue('abandon')}>← Abandonner la visite</button>
+      <button className="bk" onClick={() => setDialogue('abandon')}><Icone nom="retour" taille={20} />Abandonner la visite</button>
       <div className="chr">
-        <div>
-          <div className="chv">{mmss(secondes)}</div>
-          <div className="chl">{pluriel(faits, 'geste')} sur 5</div>
+        <div className="chr-h">
+          <div style={{ minWidth: 0 }}>
+            <div className="chr-n">{nomShowroom(showroom)}</div>
+            <div className="chr-r">{groupeAffiche(showroom)} · {showroom.ville}</div>
+          </div>
+          <div className="chr-t" aria-label="Durée de la visite"><Icone nom="horloge" taille={17} />{mmss(secondes)}</div>
         </div>
-        <div className="chr-r">{nomShowroom(showroom)}<br />{groupeAffiche(showroom)} · {showroom.ville}</div>
+        <div className="prog" aria-hidden="true">
+          {NUMEROS.map((n) => {
+            const st = visite.traitements[n].statut;
+            return <i key={n} className={st === 'realise' ? 'ok' : st === 'non_realisable' ? 'sk' : ouvert === n ? 'cur' : ''} />;
+          })}
+        </div>
+        <div className="chl"><b>{pluriel(faits, 'geste')} sur 5</b>{restants > 0 ? ` · encore ${restants} à traiter` : ' · prêt à clôturer'}</div>
       </div>
 
       <div className="sp">
-        <div className="spf" style={{ height: `calc(${(faits / 5) * 100}% - 24px)` }} />
         {NUMEROS.map((n) => {
           const t = visite.traitements[n];
           const g = GESTES[n];
+          const etat = t.statut === 'realise' ? ' ok' : t.statut === 'non_realisable' ? ' sk' : '';
           return (
-            <div key={n} className={`ge ${t.statut === 'realise' ? 'ok' : t.statut === 'non_realisable' ? 'sk' : ''}`}>
-              <div className="gn">{t.statut === 'realise' ? '✓' : t.statut === 'non_realisable' ? '—' : n}</div>
+            <div key={n} className={`ge${etat}${ouvert === n ? ' open' : ''}`}>
               <div className="gc">
-                <button className="gh" onClick={() => setOuvert(ouvert === n ? null : n)}>
-                  <span>
+                <button className="gh" onClick={() => setOuvert(ouvert === n ? null : n)} aria-expanded={ouvert === n}>
+                  <span className="gn">{t.statut === 'realise' ? <Icone nom="coche" taille={18} /> : t.statut === 'non_realisable' ? '—' : n}</span>
+                  <span style={{ minWidth: 0 }}>
                     <span className="ght">{g.titre}</span>
-                    <span className="ghs">{t.statut === 'non_realisable' ? `Non réalisable — ${t.motif}` : g.sousTitre}</span>
+                    <span className="ghs">{t.statut === 'non_realisable' ? `Non réalisable — ${t.motif}` : t.statut === 'realise' ? 'Geste réalisé' : g.sousTitre}</span>
                   </span>
-                  <span className="ghc">{ouvert === n ? '▴' : '▾'}</span>
+                  <span className="ghc"><Icone nom={ouvert === n ? 'haut' : 'bas'} /></span>
                 </button>
                 {ouvert === n && (
                   <div className="gb">
                     {panneaux[n]}
-                    <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
-                      <button className="btn bp sm" style={{ flex: 1 }} disabled={!gestePeutEtreRealise(n, s)} onClick={() => valider(n)}>
-                        {n === 5 ? 'Passage annoncé' : 'Geste réalisé'}
+                    <div className="ga">
+                      <button className="btn bp" disabled={!gestePeutEtreRealise(n, s)} onClick={() => valider(n)}>
+                        <Icone nom="coche" taille={20} />{n === 5 ? 'Passage annoncé' : 'Geste réalisé'}
                       </button>
                       {g.motifNonRealisable && (
-                        <button className="lk lkt" onClick={() => sauter(n, g.motifNonRealisable!)}>Non réalisable</button>
+                        <button className="btn bq rouge" onClick={() => sauter(n, g.motifNonRealisable!)}>Non réalisable</button>
                       )}
                     </div>
                   </div>
@@ -156,18 +166,21 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
         })}
       </div>
 
-      <div className="card">
-        <div className="ct" style={{ fontSize: 14 }}>Confirmer la présence</div>
-        <div className="cm">Facultatif. Compare votre position au point de vente, sans conserver vos coordonnées.</div>
-        {geo && <div className="note" style={{ color: geo.ok ? 'var(--petrole)' : 'var(--alerte)' }}>{geo.texte}</div>}
-        <button className="btn bs sm" style={{ marginTop: 9 }} onClick={verifierPosition}>Vérifier ma position</button>
+      <div className="card" style={{ marginTop: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <span className="iti"><Icone nom="position" /></span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="ct" style={{ fontSize: 15 }}>Confirmer la présence</div>
+          <div className="cm">Facultatif. Compare votre position au point de vente, sans conserver vos coordonnées.</div>
+          {geo && <div className="note" style={{ color: geo.ok ? 'var(--vertF)' : 'var(--alerte)', fontWeight: 600 }}>{geo.texte}</div>}
+          <button className="btn bs sm" style={{ marginTop: 12 }} onClick={verifierPosition}>Vérifier ma position</button>
+        </div>
       </div>
 
       {faits === 5 && !conforme && (
-        <div className="al">Visite partielle : elle comptera dans les passages, pas dans les visites conformes au protocole.</div>
+        <div className="al"><Icone nom="alerte" taille={20} />Visite partielle : elle comptera dans les passages, pas dans les visites conformes au protocole.</div>
       )}
-      <button className="btn bp" disabled={!peutCloturer(visite) || envoi} onClick={demanderCloture}>
-        {restants === 0 ? 'Clôturer la visite' : `Encore ${pluriel(restants, 'geste')} à traiter`}
+      <button className="btn bp" style={{ marginTop: 6 }} disabled={!peutCloturer(visite) || envoi} onClick={demanderCloture}>
+        {restants === 0 ? <><Icone nom="coche" taille={20} />Clôturer la visite</> : `Encore ${pluriel(restants, 'geste')} à traiter`}
       </button>
       <div className="note" style={{ textAlign: 'center' }}>Les cinq gestes doivent être traités pour clôturer.</div>
 
@@ -194,7 +207,7 @@ function Geste1({ s, connus, saisir }: { s: EtatGestes; connus: Contact[]; saisi
       {connus.length > 0 && (
         <>
           <span className="lbl">Contacts enregistrés — appuyez pour confirmer la rencontre</span>
-          <div className="chips" style={{ marginBottom: 11 }}>
+          <div className="chips" style={{ marginBottom: 14 }}>
             {connus.map((c) => {
               const on = s.g1.contacts.some((x) => memeNom(x.nom, c.nom));
               return (
@@ -214,14 +227,14 @@ function Geste1({ s, connus, saisir }: { s: EtatGestes; connus: Contact[]; saisi
           {FONCTIONS.map((f) => <option key={f}>{f}</option>)}
         </select>
       </div>
-      <button className="btn bs sm" style={{ marginTop: 8 }} disabled={!nom.trim()}
+      <button className="btn bs sm" style={{ marginTop: 10 }} disabled={!nom.trim()}
         onClick={() => {
           // RM-09 : un nom déjà connu sur ce showroom est rattaché, jamais dupliqué
           const existant = connus.find((c) => memeNom(c.nom, nom));
           saisir((e) => ajouterContact(e, existant?.nom ?? nom, existant?.fonction ?? fonction, existant?.id ?? undefined));
           setNom('');
         }}>
-        Ajouter au CRM
+        <Icone nom="plus" taille={18} />Ajouter au CRM
       </button>
       {n > 0 && (
         // RM-03 : un seul contact suffit à valider, l'objectif affiché est deux
@@ -253,17 +266,17 @@ function Geste3({ s, saisir, onSimulateur }: { s: EtatGestes; saisir: Saisir; on
   return (
     <>
       <span className="lbl">Simulations déroulées devant un conseiller</span>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 11 }}>
-        <button className="btn bs sm" style={{ width: 42 }} onClick={() => demos(-1)} aria-label="Une simulation de moins">−</button>
-        <span style={{ fontSize: 22, fontWeight: 700, minWidth: 22, textAlign: 'center' }}>{s.g3.demos}</span>
-        <button className="btn bs sm" style={{ width: 42 }} onClick={() => demos(1)} aria-label="Une simulation de plus">+</button>
+      <div className="compteur">
+        <button className="btn bs rond" onClick={() => demos(-1)} disabled={s.g3.demos === 0} aria-label="Une simulation de moins"><Icone nom="moins" /></button>
+        <span className="compteur-v" aria-live="polite">{s.g3.demos}</span>
+        <button className="btn bs rond" onClick={() => demos(1)} aria-label="Une simulation de plus"><Icone nom="plus" /></button>
       </div>
       <span className="lbl">Véhicule utilisé pour la simulation</span>
       <input className="inp" placeholder="Modèle vendu par le conseiller" value={s.g3.modele}
         onChange={(e) => { const m = e.target.value; saisir((x) => ({ ...x, g3: { ...x.g3, modele: m } })); }} />
       {/* RM-04 */}
       <div className="note">Simulez sur un véhicule du showroom, jamais sur un exemple générique.</div>
-      <button className="btn bs" style={{ marginTop: 11 }} onClick={onSimulateur}>Ouvrir le simulateur</button>
+      <button className="btn bs" style={{ marginTop: 14 }} onClick={onSimulateur}><Icone nom="calcul" taille={20} />Ouvrir le simulateur</button>
     </>
   );
 }
@@ -274,7 +287,7 @@ function Geste4({ s, saisir }: { s: EtatGestes; saisir: Saisir }) {
       <span className="lbl">« Qu'est-ce qui vous manque aujourd'hui pour proposer DAR AL AMANE ? »</span>
       <textarea className="inp" placeholder="Réponse du conseiller, dans ses mots" value={s.g4.contenu}
         onChange={(e) => { const c = e.target.value; saisir((x) => ({ ...x, g4: { ...x.g4, contenu: c } })); }} />
-      <span className="lbl" style={{ marginTop: 11 }}>Nature de l'attente</span>
+      <span className="lbl" style={{ marginTop: 14 }}>Nature de l'attente</span>
       <div className="chips">
         {ATTENTES.map((a) => {
           const on = s.g4.attentes.includes(a);
