@@ -9,6 +9,7 @@ import {
 } from '../domain/pilotage';
 import { chargerPilotage, exporterVisites, listerRapports, telecharger, telechargerRapport, type RapportMensuel } from '../lib/pilotage';
 import { dateFR, heureFR, pluriel } from './commun';
+import { Icone, type NomIcone } from './icones';
 
 const CLE_PERIODE = 'daa-pilotage-periode';
 const PAS_ALERTES = 10;
@@ -87,13 +88,14 @@ function Alertes({ alertes, onFiche }: { alertes: AlertePilotage[]; onFiche: (id
         return (
           <button key={`${a.type}-${a.showroom_id}`} className="it" onClick={() => onFiche(a.showroom_id)}>
             <span className="pt pt2" />
-            <span style={{ minWidth: 0 }}>
+            <span className="itc">
               <span className="itt">{nomAlerte(a)}</span>
               <span className="its">{a.groupe} · {a.ville}{a.financeur === 'Aucun' ? ' · sans financeur' : ''}</span>
+              <span className="its" style={{ color: 'var(--alerte)', fontWeight: 600 }}>{a.type === 'rdv_echu' ? 'Passage annoncé échu' : 'À relancer'}</span>
             </span>
             <span className="itr">
-              <span className="its">{a.type === 'rdv_echu' ? 'passage annoncé échu' : 'à relancer'}</span>
-              <span className="its">{j === null ? 'jamais visité' : `${j} j`}</span>
+              <span className="tag tt">{j === null ? 'jamais' : `${j} j`}</span>
+              <Icone nom="chevron" />
             </span>
           </button>
         );
@@ -131,7 +133,7 @@ function Export() {
         {mois.map((m) => <option key={m.cle} value={m.cle}>{m.libelle}</option>)}
       </select>
       <button className="btn bs" onClick={() => void exporter()} disabled={etat.envoi}>
-        {etat.envoi ? 'Préparation…' : 'Exporter les visites en CSV'}
+        <Icone nom="export" taille={20} />{etat.envoi ? 'Préparation…' : 'Exporter les visites en CSV'}
       </button>
       {etat.message && <div className={etat.erreur ? 'al' : 'al g'} style={{ marginTop: 10 }}>{etat.message}</div>}
       <div className="note">
@@ -158,15 +160,26 @@ function Rapports() {
       {liste && liste.length === 0 && <div className="note">Aucun rapport pour l'instant : le premier sera produit le 1er du mois prochain à 6 h.</div>}
       {liste?.map((r) => (
         <button key={r.mois} className="it" onClick={() => ouvrir(r.mois)}>
-          <span>
+          <span className="iti"><Icone nom="document" /></span>
+          <span className="itc">
             <span className="itt" style={{ textTransform: 'capitalize' }}>{mois(r.mois)}</span>
             <span className="its">{pluriel(r.lignes, 'visite')} · produit le {dateFR(r.genere_at)}{r.envoye_at ? ' · envoyé' : ''}</span>
           </span>
-          <span className="itr lk">CSV</span>
+          <span className="itr"><span className="tag tv">CSV</span><Icone nom="telecharger" /></span>
         </button>
       ))}
       <div className="note">Produit automatiquement le 1er de chaque mois à 6 h (heure de Casablanca) : une ligne par visite du mois écoulé, même format que l'export ci-dessus.</div>
     </>
+  );
+}
+
+function Kpi({ icone, valeur, libelle, alerte }: { icone: NomIcone; valeur: number | string; libelle: string; alerte?: boolean }) {
+  return (
+    <div className="kpi">
+      <div className="kpi-i"><Icone nom={icone} taille={19} /></div>
+      <div className={`kv${alerte ? ' w' : ''}`}>{valeur}</div>
+      <div className="kl">{libelle}</div>
+    </div>
   );
 }
 
@@ -202,7 +215,9 @@ export function Pilotage({ onFiche }: { onFiche: (id: string) => void }) {
 
   return (
     <>
-      <div className="chips" style={{ marginBottom: 13 }}>
+      <div className="titre">Pilotage du réseau</div>
+      <div className="stitre">Couverture, conformité et alertes, ventilées par ville et par groupe.</div>
+      <div className="chips seg" role="group" aria-label="Période">
         {PERIODES.map((x) => (
           <button key={x.libelle} className={`chip${jours === x.jours ? ' on' : ''}`} onClick={() => choisir(x.jours)}>{x.libelle}</button>
         ))}
@@ -217,22 +232,10 @@ export function Pilotage({ onFiche }: { onFiche: (id: string) => void }) {
             <div className="sync"><span><b>Hors connexion</b> — chiffres du {dateFR(p.calcule_at)} à {heureFR(p.calcule_at)}</span></div>
           )}
           <div className="kpis">
-            <div className="kpi">
-              <div className="kv">{p.visites_conformes}</div>
-              <div className="kl">visites conformes au protocole</div>
-            </div>
-            <div className="kpi">
-              <div className={`kv${couverture < SEUIL_COUVERTURE_BAS ? ' w' : ''}`}>{couverture}%</div>
-              <div className="kl">de couverture à 30 jours</div>
-            </div>
-            <div className="kpi">
-              <div className="kv">{p.demonstrations}</div>
-              <div className="kl">démonstrations du simulateur</div>
-            </div>
-            <div className="kpi">
-              <div className="kv">{p.verbatims}</div>
-              <div className="kl">verbatims collectés</div>
-            </div>
+            <Kpi icone="coche" valeur={p.visites_conformes} libelle="visites conformes au protocole" />
+            <Kpi icone="reseau" valeur={`${couverture}%`} libelle="de couverture à 30 jours" alerte={couverture < SEUIL_COUVERTURE_BAS} />
+            <Kpi icone="calcul" valeur={p.demonstrations} libelle="démonstrations du simulateur" />
+            <Kpi icone="message" valeur={p.verbatims} libelle="verbatims collectés" />
           </div>
           <div className="note">
             {pluriel(p.visites_totales, 'visite consignée', 'visites consignées')} sur la période
@@ -240,8 +243,10 @@ export function Pilotage({ onFiche }: { onFiche: (id: string) => void }) {
             {' · '}{p.reseau.couverts} point{p.reseau.couverts > 1 ? 's' : ''} de vente couvert{p.reseau.couverts > 1 ? 's' : ''} sur {p.reseau.sites} actifs.
           </div>
 
-          <div className="sect">Couverture par ville</div>
-          <Barres lignes={p.par_ville} />
+          <div className="zone">
+            <div className="sect">Couverture par ville</div>
+            <Barres lignes={p.par_ville} />
+          </div>
 
           <div className="sect">Couverture par groupe partenaire</div>
           <Barres lignes={p.par_groupe} max={GROUPES_VISIBLES} />
@@ -258,8 +263,10 @@ export function Pilotage({ onFiche }: { onFiche: (id: string) => void }) {
             </>
           )}
 
-          <div className="sect">Alertes — plus de 30 jours sans passage</div>
-          <Alertes alertes={p.alertes} onFiche={onFiche} />
+          <div className="zone">
+            <div className="sect">Alertes — plus de 30 jours sans passage</div>
+            <Alertes alertes={p.alertes} onFiche={onFiche} />
+          </div>
 
           <div className="sect">Reporting direction</div>
           <Export />

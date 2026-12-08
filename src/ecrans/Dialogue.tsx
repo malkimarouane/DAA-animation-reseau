@@ -17,7 +17,7 @@ export function Dialogue({ titre, message, confirmer, annuler = 'Continuer la sa
         <div className="dlg-t">{titre}</div>
         <div className="dlg-m">{message}</div>
         <div className="dlg-a">
-          <button className="btn bp" style={danger ? { background: 'var(--alerte)', boxShadow: 'none' } : undefined} onClick={onConfirmer}>{confirmer}</button>
+          <button className={`btn ${danger ? 'bdg' : 'bp'}`} onClick={onConfirmer}>{confirmer}</button>
           <button className="btn bs" onClick={onAnnuler}>{annuler}</button>
         </div>
       </div>

@@ -3,6 +3,7 @@
 
 import type { Showroom, VisiteLocale } from '../domain/types';
 import type { Reseau } from '../lib/donnees';
+import { Icone } from './icones';
 import { anciennete, dateFR, enRetard, groupeAffiche, heureFR, mmss, nomShowroom, pluriel } from './commun';
 
 function resume(v: VisiteLocale) {
@@ -34,7 +35,7 @@ export function Fiche({ showroom: s, reseau, onRetour, onDemarrer, retour = 'Ré
 
   return (
     <>
-      <button className="bk" onClick={onRetour}>← {retour}</button>
+      <button className="bk" onClick={onRetour}><Icone nom="retour" taille={20} />{retour}</button>
       <div className="card">
         <div className="ct">{nomShowroom(s)}</div>
         {s.point_de_vente && <div className="cm">{s.point_de_vente}</div>}
@@ -46,14 +47,14 @@ export function Fiche({ showroom: s, reseau, onRetour, onDemarrer, retour = 'Ré
           <span className={`tag ${enRetard(j) ? 'tt' : 'tv'}`}>{j === null ? 'Jamais visité' : j === 0 ? "Dernier passage aujourd'hui" : `Dernier passage il y a ${j} j`}</span>
         </div>
       </div>
-      <button className="btn bp" style={{ marginBottom: 5 }} onClick={() => onDemarrer(s.id)}>Démarrer une visite ici</button>
+      <button className="btn bp" style={{ marginBottom: 5 }} onClick={() => onDemarrer(s.id)}><Icone nom="visite" taille={20} />Démarrer une visite ici</button>
 
       <div className="sect">Contacts en showroom</div>
       {!contacts.length && <div className="vide" style={{ padding: 20 }}>Aucun contact enregistré.<br />Le geste 1 alimente cette liste.</div>}
       {contacts.map((c) => (
         <div key={c.nom} className="it" style={{ cursor: 'default' }}>
-          <span className="pt pg" />
-          <span><span className="itt">{c.nom}</span><span className="its">{c.fonction}</span></span>
+          <span className="iti"><Icone nom="contact" /></span>
+          <span className="itc"><span className="itt">{c.nom}</span><span className="its">{c.fonction}</span></span>
         </div>
       ))}
 
