@@ -14,6 +14,8 @@ import { Outils } from './ecrans/Outils';
 import { SimulateurPublic } from './ecrans/SimulateurPublic';
 import { nouvelleVisite } from './domain/protocole';
 import { Icone, type NomIcone } from './ecrans/icones';
+import { Couverture, Equipe, Synthese, type OngletDirection } from './ecrans/cockpit/Cockpit';
+import { useCockpit } from './lib/cockpit';
 
 const CLE_VISITE = 'daa-visite-en-cours';
 
@@ -30,6 +32,8 @@ export function App() {
 function AppConnectee() {
   const [session, setSession] = useState<Session | null>(() => sessionLocale());
   if (!session) return <Connexion onConnecte={setSession} />;
+  // la direction a son propre cockpit (3 onglets de pilotage) ; le terrain et les managers gardent l'application
+  if (session.profil.role === 'direction') return <Direction session={session} onDeconnecte={() => setSession(null)} />;
   return <Application session={session} onDeconnecte={() => setSession(null)} />;
 }
 
@@ -125,6 +129,53 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
           ))}
         </nav>
       )}
+    </>
+  );
+}
+
+const ONGLETS_DIRECTION: readonly (readonly [OngletDirection, NomIcone, string])[] = [
+  ['synthese', 'pilotage', 'Synthèse'], ['couverture', 'reseau', 'Couverture'], ['equipe', 'contact', 'Équipe'],
+];
+const CLE_ONGLET_DIRECTION = 'daa-direction-onglet';
+
+/** Cockpit Direction : trois onglets dédiés au pilotage, consultation seule. */
+function Direction({ session, onDeconnecte }: { session: Session; onDeconnecte: () => void }) {
+  const reseau = useReseau(session.user_id);
+  const d = useCockpit({ user_id: session.user_id, nom: session.profil.nom, agence: session.profil.agence }, supabaseConfigure || reseau.pret);
+  const [onglet, setOnglet] = useState<OngletDirection>(() => {
+    const o = sessionStorage.getItem(CLE_ONGLET_DIRECTION) as OngletDirection | null;
+    return o && ONGLETS_DIRECTION.some(([k]) => k === o) ? o : 'synthese';
+  });
+  const [fiche, setFiche] = useState<string | null>(null);
+  const showroomFiche = fiche ? reseau.showrooms.find((s) => s.id === fiche) : undefined;
+  const aller = (o: OngletDirection) => { sessionStorage.setItem(CLE_ONGLET_DIRECTION, o); setOnglet(o); setFiche(null); window.scrollTo(0, 0); };
+  const ouvrir = (id: string) => { setFiche(id); window.scrollTo(0, 0); };
+
+  const quitter = async () => {
+    await deconnexion();
+    onDeconnecte();
+  };
+
+  let corps;
+  if (showroomFiche) {
+    corps = <Fiche showroom={showroomFiche} reseau={reseau} onRetour={() => setFiche(null)} onDemarrer={() => undefined}
+      retour={ONGLETS_DIRECTION.find(([k]) => k === onglet)?.[2]} lectureSeule />;
+  } else if (onglet === 'couverture') corps = <Couverture d={d} onFiche={ouvrir} />;
+  else if (onglet === 'equipe') corps = <Equipe d={d} />;
+  else corps = <Synthese d={d} />;
+
+  return (
+    <>
+      {!supabaseConfigure && <div className="demo">Mode démonstration — aucune donnée n'est envoyée</div>}
+      <Entete profil={session.profil} onDeconnexion={quitter} />
+      <div className="bd ck">{corps}</div>
+      <nav className="nav">
+        {ONGLETS_DIRECTION.map(([k, i, l]) => (
+          <button key={k} className={onglet === k && !fiche ? 'on' : ''} onClick={() => aller(k)} aria-current={onglet === k ? 'page' : undefined}>
+            <span className="ni"><Icone nom={i} /></span>{l}
+          </button>
+        ))}
+      </nav>
     </>
   );
 }
