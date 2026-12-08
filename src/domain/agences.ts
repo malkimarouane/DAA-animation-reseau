@@ -25,5 +25,9 @@ export const AGENCES: readonly Agence[] = [
   { slug: 'tetouan-av-des-far', libelle: 'Tétouan', ville: 'Tétouan' },
 ];
 
+/** Siège : comptes de pilotage (rôle direction ou manager), direction-1 à direction-3.
+ *  Créés par admin.creer_compte_pilotage() ; même connexion que le terrain. */
+export const PILOTAGE: Agence = { slug: 'direction', libelle: 'Direction Animation Auto', ville: 'Casablanca' };
+
 /** Nombre de comptes par agence (décision du 7 déc. 2026). */
 export const COMPTES_PAR_AGENCE = 3;
