@@ -1,72 +1,116 @@
-// Simulateur Mourabaha Auto (brief §8.5).
+// Simulateur Mourabaha Auto segmenté — reproduction fidèle du classeur
+// « SIMULATEUR AUTO BON.xlsx » (feuilles Paramètres et Mourabaha Basique).
 //
-//   capital    = prix − apport
-//   i          = taux_annuel / 12 / 100
-//   mensualité = capital × i / (1 − (1 + i)^(−durée))   [i > 0]
-//   mensualité = capital / durée                         [Mourabaha Easy, i = 0]
-//   marge      = mensualité × durée − capital
+//   montant          = MAX(0 ; prix d'acquisition − avance)            (D11)
+//   taux TTC         = taux HT du segment × coefficient TVA            (Paramètres!D17:D20)
+//   mensualité       = PMT(taux TTC / 12 ; durée ; −montant)           (D18)
+//   prime Takaful    = montant × taux Takaful annuel / 12              (F18)
+//   mensualité totale= mensualité + prime Takaful                      (H18)
+//   marge DAA        = mensualité × durée − montant                    (L18)
+//   prix de revente  = prix d'acquisition + marge DAA                  (J18)
+//   éligible         = durée ≤ durée max du segment                    (N18)
 //
-// Paramètres et mentions À FAIRE VALIDER PAR LA CONFORMITÉ avant la mise en
-// production (brief §10.3). Recette : mensualité identique au moteur de
-// tarification de la banque sur dix cas de contrôle (docs/recette-simulateur.md).
+// RÈGLE : le taux n'est JAMAIS affiché à l'écran ni transmis dans un lien
+// partagé. Il reste interne à ce module (pas d'export des taux).
+// Mourabaha Easy : aucun calcul, renvoi vers le concessionnaire.
 
-/** Durées proposées, en mois (prototype). */
-export const DUREES = [36, 48, 60, 72, 84] as const;
-/** Taux de marge annuel affiché par défaut — à confirmer par la Direction produit. */
-export const TAUX_DEFAUT = 6.2;
+/** Paramètres!C7 — coefficient TVA sur services financiers. */
+const COEF_TVA = 1.1;
+/** Paramètres!C8 — taux Takaful annuel. */
+const TAUX_TAKAFUL = 0.00605;
+/** Paramètres!C11. */
+export const VALIDITE_OFFRE = '31 décembre 2026';
+
+export type CodeSegment = 'salarie' | 'fonctionnaire' | 'professionnel' | 'societe';
+export type Offre = 'basique' | 'easy';
+
+interface Segment { code: CodeSegment; libelle: string; tauxHT: number; dureeMax: number }
+
+/** Paramètres!B17:E20. Les taux restent privés au module. */
+const SEGMENTS: readonly Segment[] = [
+  { code: 'salarie', libelle: 'Salarié et Retraité', tauxHT: 0.07, dureeMax: 60 },
+  { code: 'fonctionnaire', libelle: 'Fonctionnaire', tauxHT: 0.06, dureeMax: 84 },
+  { code: 'professionnel', libelle: 'Professionnel vie privée', tauxHT: 0.07, dureeMax: 60 },
+  { code: 'societe', libelle: 'Société', tauxHT: 0.079, dureeMax: 60 },
+];
+
+/** Segments proposés à l'écran : libellé et durée maximale, sans le taux. */
+export const LISTE_SEGMENTS: readonly { code: CodeSegment; libelle: string; dureeMax: number }[] =
+  SEGMENTS.map(({ code, libelle, dureeMax }) => ({ code, libelle, dureeMax }));
+
+export const estSegment = (x: unknown): x is CodeSegment => SEGMENTS.some((s) => s.code === x);
+const segment = (code: CodeSegment) => SEGMENTS.find((s) => s.code === code) ?? SEGMENTS[0];
+export const libelleSegment = (code: CodeSegment) => segment(code).libelle;
+export const dureeMax = (code: CodeSegment) => segment(code).dureeMax;
+
+/** Grille de simulation : B18:B30. */
+export const DUREES = [12, 24, 36, 48, 60, 72, 84] as const;
+
 export const MENTION_SIMULATEUR =
-  'Simulation indicative, hors assurance Takaful et frais de dossier. L’offre ferme est délivrée après étude du dossier.';
+  'Simulation indicative. La prime Takaful est calculée sur le montant de la Mourabaha. '
+  + `Offre valable jusqu’au ${VALIDITE_OFFRE}, sous réserve d’acceptation du dossier.`;
+export const MESSAGE_EASY = 'À voir directement avec votre concessionnaire.';
 
 export interface ParametresSimulation {
+  offre: Offre;
+  segment: CodeSegment;
+  /** prix d'acquisition, en DH */
   prix: number;
-  apport: number;
+  /** avance du client, en DH */
+  avance: number;
+  /** durée retenue pour le résultat principal et le partage */
   duree: number;
-  /** taux de marge annuel en % */
-  taux: number;
-  /** Mourabaha Easy : sans surcoût, i = 0 */
-  easy: boolean;
 }
 
-export interface ResultatSimulation {
-  capital: number;
-  mensualite: number;
-  marge: number;
-  cout_total: number;
+export const PARAMETRES_DEFAUT: ParametresSimulation = { offre: 'basique', segment: 'salarie', prix: 350000, avance: 0, duree: 60 };
+
+export interface LigneGrille {
+  duree: number;
+  eligible: boolean;
+  /** valeurs absentes quand la durée n'est pas éligible (cellules vides de l'Excel) */
+  mensualite?: number;
+  takaful?: number;
+  mensualiteTotale?: number;
+  prixRevente?: number;
+  marge?: number;
 }
 
-export const PARAMETRES_DEFAUT: ParametresSimulation = { prix: 220000, apport: 40000, duree: 60, taux: TAUX_DEFAUT, easy: false };
+const fini = (x: number) => (Number.isFinite(x) ? x : 0);
 
-const positif = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0);
+/** D11 : montant de la Mourabaha. */
+export const montantMourabaha = (p: Pick<ParametresSimulation, 'prix' | 'avance'>) => Math.max(0, fini(p.prix) - fini(p.avance));
 
-export function simuler(p: ParametresSimulation): ResultatSimulation {
-  const capital = Math.max(0, positif(p.prix) - positif(p.apport));
-  const duree = Math.floor(positif(p.duree));
-  if (!duree) return { capital, mensualite: 0, marge: 0, cout_total: capital };
-  const i = p.easy ? 0 : positif(p.taux) / 12 / 100;
-  const mensualite = i === 0 ? capital / duree : (capital * i) / (1 - Math.pow(1 + i, -duree));
-  const cout_total = mensualite * duree;
-  return { capital, mensualite, marge: cout_total - capital, cout_total };
+/** PMT d'Excel pour un prêt de valeur actuelle `montant` (taux > 0). */
+function pmt(tauxPeriode: number, n: number, montant: number): number {
+  if (tauxPeriode === 0) return montant / n;
+  return (montant * tauxPeriode) / (1 - Math.pow(1 + tauxPeriode, -n));
 }
 
-/** Échéancier : part de capital et part de marge de chaque échéance (amortissement constant). */
-export interface Echeance { rang: number; mensualite: number; capital: number; marge: number; restant: number }
+export function ligne(p: ParametresSimulation, duree: number): LigneGrille {
+  const s = segment(p.segment);
+  if (!(duree <= s.dureeMax)) return { duree, eligible: false };
+  const montant = montantMourabaha(p);
+  const mensualite = pmt((s.tauxHT * COEF_TVA) / 12, duree, montant);
+  const takaful = (montant * TAUX_TAKAFUL) / 12;
+  const marge = mensualite * duree - montant;
+  return { duree, eligible: true, mensualite, takaful, mensualiteTotale: mensualite + takaful, prixRevente: fini(p.prix) + marge, marge };
+}
 
-export function echeancier(p: ParametresSimulation): Echeance[] {
-  const r = simuler(p);
-  const duree = Math.floor(positif(p.duree));
-  const i = p.easy ? 0 : positif(p.taux) / 12 / 100;
-  const lignes: Echeance[] = [];
-  let restant = r.capital;
-  for (let k = 1; k <= duree; k++) {
-    const marge = restant * i;
-    const capital = r.mensualite - marge;
-    restant = Math.max(0, restant - capital);
-    lignes.push({ rang: k, mensualite: r.mensualite, capital, marge, restant: k === duree ? 0 : restant });
-  }
-  return lignes;
+/** Grille complète, comme la feuille « Mourabaha Basique ». */
+export const grille = (p: ParametresSimulation): LigneGrille[] => DUREES.map((d) => ligne(p, d));
+
+/** Durées éligibles pour le segment. */
+export const dureesEligibles = (code: CodeSegment) => DUREES.filter((d) => d <= dureeMax(code));
+
+/** Ramène la durée retenue dans les durées éligibles du segment. */
+export function dureeValide(code: CodeSegment, duree: number): number {
+  const ok = dureesEligibles(code);
+  if ((ok as readonly number[]).includes(duree)) return duree;
+  return ok.filter((d) => d <= duree).pop() ?? ok[ok.length - 1];
 }
 
 /** Montant en dirhams, arrondi à l'unité, espaces fines de milliers. */
-export const dh = (x: number) => Math.round(x).toLocaleString('fr-FR').replace(/ | /g, ' ');
-/** Mensualité au centime, pour la recette. */
-export const dh2 = (x: number) => (Math.round(x * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const dh = (x: number) => Math.round(x).toLocaleString('fr-FR').replace(/ | /g, ' ');
+/** Montant au centime (format #,##0.00 de l'Excel). */
+export const dh2 = (x: number) =>
+  (Math.round(x * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/ | /g, ' ');

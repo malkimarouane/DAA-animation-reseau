@@ -140,7 +140,7 @@ export async function dessinerPlv(url: string): Promise<HTMLCanvasElement> {
   g.fillStyle = C.vertF; rectArrondi(g, (L - lc) / 2, yc, lc, 84, 42); g.fill();
   g.fillStyle = '#fff'; g.fillText(PLV.qr, L / 2, yc + 54);
   g.fillStyle = C.gris; g.font = `400 24px ${POLICE}`;
-  g.fillText('Simulation indicative, hors assurance Takaful et frais de dossier.', L / 2, H - 90);
+  g.fillText('Simulation indicative, sous réserve d’acceptation du dossier.', L / 2, H - 90);
   g.fillText('Offre ferme après étude du dossier.', L / 2, H - 56);
   g.textAlign = 'left';
   return cv;
