@@ -267,7 +267,7 @@ en écriture pour `animateur`, `manager`, `direction`.
 | **RM-02** | Une visite est **conforme** si et seulement si les cinq gestes sont réalisés. Sinon elle est **partielle** : elle compte dans les passages et dans la couverture, pas dans les visites conformes. |
 | **RM-03** | Le geste 1 exige au moins un contact nominatif. L'objectif affiché est deux ; un seul n'empêche pas la validation mais l'interface le signale. |
 | **RM-04** | Le geste 3 exige au moins une démonstration et le modèle du véhicule utilisé. La simulation se fait sur un véhicule du showroom, jamais sur un exemple générique. |
-| **RM-05** | La géolocalisation est **facultative**. Elle confirme la présence si la distance au point de vente est inférieure à **3 000 m**. Les coordonnées brutes ne sont jamais stockées : seuls `presence_geo` et `distance_m` le sont. |
+| **RM-05** | *(Révisée le 8 déc. 2026 : 100 m, voir README.)* La géolocalisation est **facultative**. Elle confirme la présence si la distance au point de vente est inférieure à **3 000 m**. Les coordonnées brutes ne sont jamais stockées : seuls `presence_geo` et `distance_m` le sont. |
 | **RM-06** | Un showroom est **couvert** si son dernier passage, conforme ou partiel, date de 30 jours ou moins. |
 | **RM-07** | Une alerte `sans_passage_30j` est ouverte dès qu'un showroom actif dépasse 30 jours sans passage. Elle se referme automatiquement à la visite suivante. |
 | **RM-08** | Une alerte `rdv_echu` est ouverte quand la date annoncée au geste 5 est dépassée de plus de 7 jours sans nouveau passage. |

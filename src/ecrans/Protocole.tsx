@@ -7,12 +7,13 @@ import {
   GESTES, gestesTraites, gesteSuivant, memeNom, NUMEROS, OBJECTIF_CONTACTS, peutCloturer, realiser, retirerContact,
   ajouterJours,
 } from '../domain/protocole';
-import { evaluerPresence, memeJour } from '../domain/reseau';
+import { memeJour } from '../domain/reseau';
 import type { Contact, EtatGestes, NumeroGeste, Showroom, VisiteCloturee, VisiteEnCours, VisiteLocale } from '../domain/types';
 import { dateFR, groupeAffiche, mmss, nomShowroom, pluriel } from './commun';
 import { Dialogue } from './Dialogue';
 import { Simulateur } from './Outils';
 import { Icone } from './icones';
+import { ControlePresence } from './Presence';
 
 interface Props {
   visite: VisiteEnCours;
@@ -27,7 +28,6 @@ interface Props {
 export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onChange, onAbandon, onCloture }: Props) {
   const [ouvert, setOuvert] = useState<NumeroGeste | null>(() => gesteSuivant(visite, 5));
   const [secondes, setSecondes] = useState(0);
-  const [geo, setGeo] = useState<{ ok: boolean; texte: string } | null>(null);
   const [dialogue, setDialogue] = useState<'abandon' | 'doublon' | null>(null);
   const [envoi, setEnvoi] = useState(false);
   // lot 3 : le simulateur s'ouvre par-dessus la visite, sans la perdre (geste 3)
@@ -56,24 +56,6 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
     const v = declarerNonRealisable(visite, n, motif);
     onChange(v);
     setOuvert(gesteSuivant(v, n));
-  };
-
-  const verifierPosition = () => {
-    if (!navigator.geolocation) { setGeo({ ok: false, texte: 'Géolocalisation indisponible sur cet appareil.' }); return; }
-    if (showroom.lat === null || showroom.lng === null) { setGeo({ ok: false, texte: 'Coordonnées du point de vente non renseignées.' }); return; }
-    setGeo({ ok: true, texte: 'Localisation en cours…' });
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        // RM-05 : la position brute n'est jamais conservée
-        const r = evaluerPresence({ lat: p.coords.latitude, lng: p.coords.longitude }, { lat: showroom.lat!, lng: showroom.lng! });
-        onChange({ ...visite, presence: r });
-        setGeo(r.presence_geo
-          ? { ok: true, texte: `Présence confirmée — ${r.distance_m} m du point de vente.` }
-          : { ok: false, texte: `Position à ${((r.distance_m ?? 0) / 1000).toFixed(1).replace('.', ',')} km du point de vente. Présence non confirmée.` });
-      },
-      () => setGeo({ ok: false, texte: 'Position refusée. La visite reste enregistrable.' }),
-      { timeout: 8000, maximumAge: 60000 },
-    );
   };
 
   const enregistrer = async () => {
@@ -131,6 +113,8 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
         <div className="chl"><b>{pluriel(faits, 'geste')} sur 5</b>{restants > 0 ? ` · encore ${restants} à traiter` : ' · prêt à clôturer'}</div>
       </div>
 
+      <ControlePresence visite={visite} showroom={showroom} onChange={onChange} />
+
       <div className="sp">
         {NUMEROS.map((n) => {
           const t = visite.traitements[n];
@@ -164,16 +148,6 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
             </div>
           );
         })}
-      </div>
-
-      <div className="card" style={{ marginTop: 16, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <span className="iti"><Icone nom="position" /></span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="ct" style={{ fontSize: 15 }}>Confirmer la présence</div>
-          <div className="cm">Facultatif. Compare votre position au point de vente, sans conserver vos coordonnées.</div>
-          {geo && <div className="note" style={{ color: geo.ok ? 'var(--vertF)' : 'var(--alerte)', fontWeight: 600 }}>{geo.texte}</div>}
-          <button className="btn bs sm" style={{ marginTop: 12 }} onClick={verifierPosition}>Vérifier ma position</button>
-        </div>
       </div>
 
       {faits === 5 && !conforme && (

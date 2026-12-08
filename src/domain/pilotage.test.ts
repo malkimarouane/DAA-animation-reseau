@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculerPilotage, champCsv, lignesExportLocales, moisExport, pourcentage, versCsv } from './pilotage';
+import { calculerPilotage, calculerPresence, champCsv, lignesExportLocales, moisExport, pourcentage, versCsv } from './pilotage';
 import type { GestePayload, Showroom, VisiteLocale } from './types';
 
 const NOW = new Date('2026-12-07T10:00:00Z');
@@ -108,5 +108,24 @@ describe('§9 — export CSV', () => {
     const m = moisExport(NOW, 3);
     expect(m.map((x) => x.cle)).toEqual(['2026-12', '2026-11', '2026-10']);
     expect(m[1]).toMatchObject({ debut: '2026-11-01', fin: '2026-11-30', libelle: 'novembre 2026' });
+  });
+});
+
+describe('contrôle de présence — pilotage', () => {
+  it('compte les résultats de la période et les sites géolocalisés', () => {
+    const geo = SHOWROOMS.map((s) => (s.id === 'a' ? { ...s, lat: 33.6, lng: -7.5 } : s));
+    const v = [
+      { ...visite('p1', 'a', jours(1)), presence_statut: 'present' as const },
+      { ...visite('p2', 'b', jours(2)), presence_statut: 'hors_perimetre' as const },
+      { ...visite('p3', 'c', jours(3)), presence_statut: 'non_verifiable' as const,
+        position_proposee: { lat: 33.59, lng: -7.61, precision_m: 12, at: jours(3) } },
+      visite('p4', 'd', jours(4)),
+      { ...visite('p5', 'a', jours(60)), presence_statut: 'present' as const }, // hors période
+    ];
+    const r = calculerPresence(geo, v, 30, NOW);
+    expect(r).toMatchObject({ visites: 4, present: 1, hors_perimetre: 1, non_verifiable: 1, non_effectue: 1 });
+    expect(r.sites).toBe(4); // e inactif
+    expect(r.sites_geolocalises).toBe(1);
+    expect(r.a_valider.map((x) => x.showroom_id)).toEqual(['c']);
   });
 });

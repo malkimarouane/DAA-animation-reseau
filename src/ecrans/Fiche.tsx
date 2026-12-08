@@ -70,7 +70,9 @@ export function Fiche({ showroom: s, reseau, onRetour, onDemarrer, retour = 'Ré
             </div>
             <div className="cm">
               {pluriel(r.contacts, 'contact')} · {pluriel(r.demos, 'démonstration')} · {mmss(r.duree)}
-              {v.presence_geo ? ' · présence confirmée' : ''}
+              {v.presence_statut === 'present' || (!v.presence_statut && v.presence_geo) ? ' · présence confirmée'
+                : v.presence_statut === 'hors_perimetre' ? ` · hors périmètre (${v.distance_m ?? '?'} m)`
+                : v.presence_statut === 'non_verifiable' ? ' · présence non vérifiable' : ''}
               {v.sync_status === 'pending' ? ' · en attente d\'envoi' : v.sync_status === 'erreur' ? ' · refusée par le serveur' : ''}
             </div>
           </div>

@@ -6,8 +6,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { joursDepuis } from '../domain/reseau';
 import {
   moisExport, PERIODES, pourcentage, SEUIL_COUVERTURE_BAS, type AlertePilotage, type Barre, type Pilotage as P,
+  type PresencePilotage,
 } from '../domain/pilotage';
-import { chargerPilotage, exporterVisites, listerRapports, telecharger, telechargerRapport, type RapportMensuel } from '../lib/pilotage';
+import { chargerPilotage, chargerPresence, exporterVisites, validerPosition, listerRapports, telecharger, telechargerRapport, type RapportMensuel } from '../lib/pilotage';
 import { dateFR, heureFR, pluriel } from './commun';
 import { Icone, type NomIcone } from './icones';
 
@@ -183,6 +184,78 @@ function Kpi({ icone, valeur, libelle, alerte }: { icone: NomIcone; valeur: numb
   );
 }
 
+function ControlePresence({ jours }: { jours: number | null }) {
+  const [d, setD] = useState<PresencePilotage | null>(null);
+  const [erreur, setErreur] = useState('');
+  const [encours, setEncours] = useState<string | null>(null);
+
+  const charger = useCallback(async () => {
+    try { setD(await chargerPresence(jours)); setErreur(''); } catch (e) { setErreur(e instanceof Error ? e.message : 'Indisponible.'); }
+  }, [jours]);
+  useEffect(() => { void charger(); }, [charger]);
+
+  const traiter = async (id: string, accepter: boolean) => {
+    setEncours(id);
+    try { await validerPosition(id, accepter); await charger(); } catch (e) { setErreur(e instanceof Error ? e.message : 'Échec.'); }
+    finally { setEncours(null); }
+  };
+
+  if (erreur) return <div className="al">{erreur}</div>;
+  if (!d) return null;
+  const controlees = d.present + d.hors_perimetre + d.non_verifiable;
+  const lignes: [string, number, string][] = [
+    ['Présent (≤ 100 m)', d.present, 'tv'],
+    ['Hors périmètre', d.hors_perimetre, 'tt'],
+    ['Non vérifiable', d.non_verifiable, 'tg'],
+    ['Contrôle non effectué', d.non_effectue, 'tg'],
+  ];
+  return (
+    <>
+      <div className="kpis">
+        <Kpi icone="position" valeur={`${pourcentage(d.present, d.visites)}%`} libelle="des visites avec présence confirmée" />
+        <Kpi icone="magasin" valeur={`${d.sites_geolocalises}/${d.sites}`} libelle="sites géolocalisés (contrôle possible)"
+          alerte={d.sites_geolocalises < d.sites} />
+      </div>
+      <table className="tbl" style={{ marginTop: 10 }}>
+        <thead><tr><th>Résultat du contrôle</th><th style={{ textAlign: 'right' }}>Visites</th></tr></thead>
+        <tbody>
+          {lignes.map(([l, n, c]) => <tr key={l}><td><span className={`tag ${c}`}>{l}</span></td><td className="n">{n}</td></tr>)}
+        </tbody>
+      </table>
+      <div className="note">
+        {pluriel(controlees, 'visite contrôlée', 'visites contrôlées')} sur {d.visites}. Périmètre : 100 m autour du point de vente,
+        mesure GPS précise à 100 m ou mieux. Un site sans coordonnées donne « non vérifiable ».
+      </div>
+      {d.a_valider.length > 0 && (
+        <>
+          <div className="sect">Positions relevées sur place à valider</div>
+          <div className="note" style={{ marginTop: 0, marginBottom: 10 }}>
+            Mesurées par un commercial lors d'une visite d'un site sans coordonnées. Une fois validée, la position
+            s'applique à toutes les marques du site et sert de référence aux contrôles suivants.
+          </div>
+          {d.a_valider.map((x) => (
+            <div key={x.id} className="card" style={{ padding: 12 }}>
+              <div className="ct" style={{ fontSize: 14.5 }}>{x.point_de_vente}</div>
+              <div className="cm">
+                {x.adresse ? `${x.adresse} · ` : ''}{x.ville}<br />
+                Relevé le {dateFR(x.mesuree_at)} à {heureFR(x.mesuree_at)} par {x.par}{x.agence ? ` (${x.agence})` : ''} · précision ± {x.precision_m} m
+                {' · '}<a className="lien" href={`https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}`}
+                  target="_blank" rel="noreferrer">voir sur la carte</a>
+              </div>
+              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <button className="btn bp sm" disabled={encours !== null} onClick={() => void traiter(x.id, true)}>
+                  <Icone nom="coche" taille={18} />Valider la position
+                </button>
+                <button className="btn bs sm" disabled={encours !== null} onClick={() => void traiter(x.id, false)}>Rejeter</button>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </>
+  );
+}
+
 export function Pilotage({ onFiche }: { onFiche: (id: string) => void }) {
   const [jours, setJours] = useState<number | null>(() => {
     const v = localStorage.getItem(CLE_PERIODE);
@@ -242,6 +315,9 @@ export function Pilotage({ onFiche }: { onFiche: (id: string) => void }) {
             {p.visites_totales > 0 && ` · ${pourcentage(p.visites_conformes, p.visites_totales)} % conformes`}
             {' · '}{p.reseau.couverts} point{p.reseau.couverts > 1 ? 's' : ''} de vente couvert{p.reseau.couverts > 1 ? 's' : ''} sur {p.reseau.sites} actifs.
           </div>
+
+          <div className="sect">Contrôle de présence GPS</div>
+          <ControlePresence jours={jours} />
 
           <div className="zone">
             <div className="sect">Couverture par ville</div>

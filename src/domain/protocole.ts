@@ -162,6 +162,11 @@ export function cloturer(v: VisiteEnCours, fin = new Date()): VisiteCloturee {
     conforme: estConforme(v),
     presence_geo: presence.presence_geo,
     distance_m: presence.distance_m,
+    presence_statut: presence.statut ?? null,
+    presence_at: presence.presence_at ?? null,
+    precision_m: presence.precision_m ?? null,
+    presence_motif: presence.motif ?? null,
+    position_proposee: presence.position_proposee ?? null,
     gestes,
   };
 }
