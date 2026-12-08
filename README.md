@@ -82,6 +82,20 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 - Tests SQL : ajouter `-f supabase/migrations/20261209000000_lot3_outils.sql` après le lot 2 et
   `-f supabase/tests/lot3_reporting.sql` en dernier.
 
+## Contrôle de présence GPS
+
+- RM-05 révisée (8 déc. 2026) : présence confirmée à **100 m** ou moins du point de vente, avec une mesure GPS
+  précise à 100 m ou mieux. Résultats : `present`, `hors_perimetre`, `non_verifiable` (précision insuffisante,
+  position refusée ou indisponible, point de vente sans coordonnées). `NULL` = contrôle non effectué.
+- Bouton « Confirmer ma présence » en tête de visite ; mesure haute précision (meilleure lecture sur 15 s,
+  `src/lib/geoloc.ts`), calcul sur le téléphone (`evaluerPresence`, `src/domain/reseau.ts`) : marche en mode avion.
+  Le résultat, la distance, la précision et l'heure de la mesure partent avec la visite.
+- Repli : un site sans coordonnées ne peut pas être contrôlé ; une mesure précise à 50 m ou mieux y est
+  proposée comme position du site (`positions_proposees`). La direction ou un manager la valide dans Pilotage
+  (`valider_position`) : elle s'applique alors à toutes les marques du site.
+- Pilotage : RPC `pilotage_presence(p_jours)`. Migration `presence_gps` ; tests `supabase/tests/presence_gps.sql`
+  (après `lot1_regles.sql`).
+
 ## Hors ligne
 
 - L'application entière est mise en cache par le service worker : elle s'ouvre en mode avion.

@@ -76,9 +76,22 @@ export interface VisiteEnCours {
   presence: Presence | null;
 }
 
+export type StatutPresence = 'present' | 'hors_perimetre' | 'non_verifiable';
+export type MotifPresence = 'precision_insuffisante' | 'coordonnees_absentes' | 'refus' | 'indisponible';
+
+/** Position mesurée sur place, proposée comme position d'un point de vente sans coordonnées. */
+export interface PositionProposee { lat: number; lng: number; precision_m: number; at: string }
+
+/** Résultat du contrôle de présence (RM-05 révisée, 100 m). */
 export interface Presence {
   presence_geo: boolean;
   distance_m: number | null;
+  statut?: StatutPresence;
+  precision_m?: number | null;
+  /** heure de la mesure GPS (ISO) */
+  presence_at?: string | null;
+  motif?: MotifPresence | null;
+  position_proposee?: PositionProposee | null;
 }
 
 /** Geste tel qu'envoyé au serveur (table visite_gestes). */
@@ -99,6 +112,11 @@ export interface VisiteCloturee {
   conforme: boolean;
   presence_geo: boolean;
   distance_m: number | null;
+  presence_statut?: StatutPresence | null;
+  presence_at?: string | null;
+  precision_m?: number | null;
+  presence_motif?: MotifPresence | null;
+  position_proposee?: PositionProposee | null;
   gestes: GestePayload[];
 }
 

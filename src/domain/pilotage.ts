@@ -223,3 +223,61 @@ export function moisExport(maintenant = new Date(), n = 12) {
   }
   return r;
 }
+
+// ─────────────────────────────────────────────────────────────
+// Contrôle de présence GPS (RM-05 révisée, 100 m) — miroir de la RPC
+// `pilotage_presence(p_jours)`.
+// ─────────────────────────────────────────────────────────────
+export interface PositionAValider {
+  id: string;
+  showroom_id: string;
+  point_de_vente: string;
+  adresse: string | null;
+  ville: string;
+  lat: number;
+  lng: number;
+  precision_m: number;
+  mesuree_at: string;
+  par: string;
+  agence: string | null;
+}
+
+export interface PresencePilotage {
+  visites: number;
+  present: number;
+  hors_perimetre: number;
+  non_verifiable: number;
+  non_effectue: number;
+  /** sites physiques actifs (un site porte souvent plusieurs marques) */
+  sites: number;
+  sites_geolocalises: number;
+  a_valider: PositionAValider[];
+}
+
+const cleSite = (s: Showroom) => `${s.point_de_vente ?? s.code}|${s.adresse ?? ''}|${s.ville}`.toLowerCase();
+
+export function calculerPresence(showrooms: Showroom[], visites: VisiteLocale[], jours: number | null, maintenant = new Date()): PresencePilotage {
+  const fin = jourCasablanca(maintenant);
+  const debut = jours === null ? null : jourCasablanca(new Date(maintenant.getTime() - jours * 86400000));
+  const vp = visites.filter((v) => { const j = jourCasablanca(v.debut_at); return (debut === null || j >= debut) && j <= fin; });
+  const sites = new Map<string, boolean>();
+  for (const s of showrooms.filter((x) => x.actif)) sites.set(cleSite(s), (sites.get(cleSite(s)) ?? false) || s.lat !== null);
+  const parId = new Map(showrooms.map((s) => [s.id, s]));
+  return {
+    visites: vp.length,
+    present: vp.filter((v) => v.presence_statut === 'present').length,
+    hors_perimetre: vp.filter((v) => v.presence_statut === 'hors_perimetre').length,
+    non_verifiable: vp.filter((v) => v.presence_statut === 'non_verifiable').length,
+    non_effectue: vp.filter((v) => !v.presence_statut).length,
+    sites: sites.size,
+    sites_geolocalises: [...sites.values()].filter(Boolean).length,
+    a_valider: visites.filter((v) => v.position_proposee && parId.get(v.showroom_id)?.lat === null).map((v) => {
+      const s = parId.get(v.showroom_id)!;
+      return {
+        id: v.id, showroom_id: s.id, point_de_vente: s.point_de_vente ?? s.marque, adresse: s.adresse ?? null, ville: s.ville,
+        lat: v.position_proposee!.lat, lng: v.position_proposee!.lng, precision_m: v.position_proposee!.precision_m,
+        mesuree_at: v.position_proposee!.at, par: 'Démonstration', agence: null,
+      };
+    }),
+  };
+}

@@ -70,6 +70,7 @@ interface LigneShowroom extends Omit<Showroom, 'groupe'> { groupes: { nom: strin
 interface LigneVisite {
   id: string; showroom_id: string; user_id: string; debut_at: string; fin_at: string;
   motif: VisiteLocale['motif']; conforme: boolean; presence_geo: boolean; distance_m: number | null;
+  presence_statut: VisiteLocale['presence_statut']; presence_at: string | null; precision_m: number | null;
   visite_gestes: GestePayload[];
   verbatims: { contenu: string; attentes: string[] }[];
 }
@@ -85,7 +86,7 @@ export async function rafraichirReferentiel(): Promise<void> {
     // RM-11 : la RLS ne renvoie au terrain que ses visites ; manager et direction
     // lisent tout, on ne met donc en cache que les visites de l'utilisateur.
     supabase.from('visites')
-      .select('id, showroom_id, user_id, debut_at, fin_at, motif, conforme, presence_geo, distance_m, visite_gestes(geste, realise, motif_echec, payload), verbatims(contenu, attentes)')
+      .select('id, showroom_id, user_id, debut_at, fin_at, motif, conforme, presence_geo, distance_m, presence_statut, presence_at, precision_m, visite_gestes(geste, realise, motif_echec, payload), verbatims(contenu, attentes)')
       .eq('user_id', moi)
       .gte('debut_at', new Date(Date.now() - 180 * 86400000).toISOString())
       .order('debut_at', { ascending: false }),

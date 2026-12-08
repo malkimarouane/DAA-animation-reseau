@@ -2,7 +2,7 @@
 // mode démonstration. Le dernier tableau reçu est gardé sur l'appareil pour
 // rester consultable hors connexion.
 
-import { calculerPilotage, lignesExportLocales, versCsv, type LigneExport, type Pilotage } from '../domain/pilotage';
+import { calculerPilotage, calculerPresence, lignesExportLocales, versCsv, type LigneExport, type Pilotage, type PresencePilotage } from '../domain/pilotage';
 import { lireShowrooms, lireVisites } from './stockage';
 import { supabase, supabaseConfigure } from './supabase';
 
@@ -75,4 +75,32 @@ export async function telechargerRapport(mois: string): Promise<void> {
   const { data, error } = await supabase.rpc('rapport_mensuel_csv', { p_mois: mois });
   if (error || typeof data !== 'string') throw new Error(`Téléchargement impossible : ${error?.message ?? 'rapport introuvable'}`);
   telecharger(`DAA_rapport_mensuel_${mois.slice(0, 7)}.csv`, data);
+}
+
+// ─────────────────────────────────────────────────────────────
+// Contrôle de présence GPS
+// ─────────────────────────────────────────────────────────────
+export async function chargerPresence(jours: number | null): Promise<PresencePilotage | null> {
+  if (!supabaseConfigure) {
+    const [s, v] = await Promise.all([lireShowrooms(), lireVisites()]);
+    return calculerPresence(s, v, jours);
+  }
+  const cle = `daa-presence-${jours ?? 'tout'}`;
+  const { data, error } = await supabase.rpc('pilotage_presence', { p_jours: jours });
+  if (!error && data) {
+    localStorage.setItem(cle, JSON.stringify(data));
+    return data as PresencePilotage;
+  }
+  const cache = localStorage.getItem(cle);
+  if (cache) return JSON.parse(cache) as PresencePilotage;
+  // fonction absente (SQL pas encore collé) : le bloc n'est simplement pas affiché
+  if (error?.code === 'PGRST202' || /pilotage_presence/.test(error?.message ?? '')) return null;
+  throw new Error(navigator.onLine ? `Contrôle de présence indisponible : ${error?.message ?? 'réponse vide'}` : 'Contrôle de présence indisponible hors connexion.');
+}
+
+/** Valide (ou rejette) une position relevée sur place : elle devient la position du site, toutes marques. */
+export async function validerPosition(id: string, accepter: boolean): Promise<void> {
+  if (!supabaseConfigure) throw new Error('Validation indisponible en mode démonstration.');
+  const { error } = await supabase.rpc('valider_position', { p_id: id, p_accepter: accepter });
+  if (error) throw new Error(error.code === '42501' ? 'Validation réservée aux rôles manager et direction.' : error.message);
 }

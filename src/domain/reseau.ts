@@ -1,8 +1,12 @@
 // Distance, présence et ancienneté des passages.
 
-import type { Presence } from './types';
+import type { MotifPresence, Presence } from './types';
 
-export const SEUIL_PRESENCE_M = 3000; // RM-05
+export const SEUIL_PRESENCE_M = 100; // RM-05 révisée (8 déc. 2026) : 100 m
+/** Au-delà de cette précision GPS, la mesure ne permet pas de trancher. */
+export const PRECISION_MAX_M = 100;
+/** Précision exigée pour proposer la position d'un point de vente sans coordonnées. */
+export const PRECISION_PROPOSITION_M = 50;
 export const SEUIL_COUVERTURE_J = 30; // RM-06
 
 /** Distance orthodromique en mètres (haversine). */
@@ -15,13 +19,35 @@ export function distanceM(lat1: number, lng1: number, lat2: number, lng2: number
   return Math.round(2 * R * Math.asin(Math.sqrt(h)));
 }
 
+export interface Mesure { lat: number; lng: number; precision_m: number; at: string }
+
 /**
- * RM-05 : présence confirmée sous 3 000 m. Les coordonnées du téléphone
- * ne sortent jamais de cette fonction : seuls le booléen et la distance sont rendus.
+ * RM-05 révisée : présent à 100 m ou moins, avec une mesure précise à 100 m ou mieux.
+ * La position du téléphone ne sort de cette fonction que pour un point de vente
+ * sans coordonnées : elle est alors proposée comme position du site, à valider
+ * par la direction (jamais rattachée au suivi du collaborateur).
  */
-export function evaluerPresence(position: { lat: number; lng: number }, site: { lat: number; lng: number }): Presence {
-  const d = distanceM(position.lat, position.lng, site.lat, site.lng);
-  return { presence_geo: d < SEUIL_PRESENCE_M, distance_m: d };
+export function evaluerPresence(m: Mesure, site: { lat: number | null; lng: number | null }): Presence {
+  const precision_m = Math.round(m.precision_m);
+  const base = { precision_m, presence_at: m.at };
+  if (site.lat === null || site.lng === null) {
+    return {
+      ...base, presence_geo: false, distance_m: null, statut: 'non_verifiable', motif: 'coordonnees_absentes',
+      position_proposee: precision_m <= PRECISION_PROPOSITION_M
+        ? { lat: Math.round(m.lat * 1e6) / 1e6, lng: Math.round(m.lng * 1e6) / 1e6, precision_m, at: m.at } : null,
+    };
+  }
+  const d = distanceM(m.lat, m.lng, site.lat, site.lng);
+  if (precision_m > PRECISION_MAX_M) {
+    return { ...base, presence_geo: false, distance_m: d, statut: 'non_verifiable', motif: 'precision_insuffisante' };
+  }
+  const present = d <= SEUIL_PRESENCE_M;
+  return { ...base, presence_geo: present, distance_m: d, statut: present ? 'present' : 'hors_perimetre', motif: null };
+}
+
+/** Contrôle impossible (position refusée ou indisponible) : enregistré comme non vérifiable. */
+export function presenceImpossible(motif: Extract<MotifPresence, 'refus' | 'indisponible'>, at = new Date().toISOString()): Presence {
+  return { presence_geo: false, distance_m: null, statut: 'non_verifiable', motif, precision_m: null, presence_at: at };
 }
 
 const fmtJour = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit' });
