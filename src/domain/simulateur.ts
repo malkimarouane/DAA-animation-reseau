@@ -18,8 +18,6 @@
 const COEF_TVA = 1.1;
 /** Paramètres!C8 — taux Takaful annuel. */
 const TAUX_TAKAFUL = 0.00605;
-/** Paramètres!C11. */
-export const VALIDITE_OFFRE = '31 décembre 2026';
 
 export type CodeSegment = 'salarie' | 'fonctionnaire' | 'professionnel' | 'societe';
 export type Offre = 'basique' | 'easy';
@@ -30,7 +28,7 @@ interface Segment { code: CodeSegment; libelle: string; tauxHT: number; dureeMax
 const SEGMENTS: readonly Segment[] = [
   { code: 'salarie', libelle: 'Salarié et Retraité', tauxHT: 0.07, dureeMax: 60 },
   { code: 'fonctionnaire', libelle: 'Fonctionnaire', tauxHT: 0.06, dureeMax: 84 },
-  { code: 'professionnel', libelle: 'Professionnel vie privée', tauxHT: 0.07, dureeMax: 60 },
+  { code: 'professionnel', libelle: 'Professionnel', tauxHT: 0.07, dureeMax: 60 },
   { code: 'societe', libelle: 'Société', tauxHT: 0.079, dureeMax: 60 },
 ];
 
@@ -46,9 +44,9 @@ export const dureeMax = (code: CodeSegment) => segment(code).dureeMax;
 /** Grille de simulation : B18:B30. */
 export const DUREES = [12, 24, 36, 48, 60, 72, 84] as const;
 
+/** Sans date de validité, à la demande de la direction. */
 export const MENTION_SIMULATEUR =
-  'Simulation indicative. La prime Takaful est calculée sur le montant de la Mourabaha. '
-  + `Offre valable jusqu’au ${VALIDITE_OFFRE}, sous réserve d’acceptation du dossier.`;
+  'Simulation indicative, sous réserve d’acceptation du dossier. La prime Takaful est calculée sur le montant de la Mourabaha.';
 export const MESSAGE_EASY = 'À voir directement avec votre concessionnaire.';
 
 export interface ParametresSimulation {
