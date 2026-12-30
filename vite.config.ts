@@ -28,6 +28,8 @@ export default defineConfig({
         // l'application entière est servie depuis le cache : elle s'ouvre en mode avion
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         navigateFallback: '/index.html',
+        // /simu/ est une autre application (simulateur des vendeurs), avec son propre cache
+        navigateFallbackDenylist: [/^\/simu(\/|$)/],
       },
     }),
   ],

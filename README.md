@@ -82,6 +82,19 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 - Tests SQL : ajouter `-f supabase/migrations/20261209000000_lot3_outils.sql` après le lot 2 et
   `-f supabase/tests/lot3_reporting.sql` en dernier.
 
+## Simulateur des vendeurs (`/simu/`)
+
+- Application installable distincte, pour les vendeurs des showrooms : Mourabaha Basique uniquement, sans compte,
+  sans appel serveur. Sources dans `simu/`, calcul partagé avec `src/domain/simulateur.ts`.
+  `npm run dev:simu` en local ; `npm run build` la construit dans `dist/simu/` après l'application interne.
+- Manifeste, icône et cache propres (`vite.simu.config.ts`). La page `/simulateur` des PLV déjà imprimées est inchangée.
+- Adresse dédiée recommandée : ajouter un domaine `simulateur-….vercel.app` au projet Vercel ; `vercel.json` redirige
+  alors sa racine vers `/simu/`. Sur le domaine de l'application interne, un téléphone Android où celle-ci est déjà
+  installée ouvre `/simu/` dedans et ne propose pas l'installation (les deux périmètres se recouvrent).
+- Barèmes et date de validité : `src/domain/simulateur.ts` (`VALIDITE_OFFRE` et `VALIDITE_FIN`). Date échue : la mention
+  devient « Conditions à confirmer avec DAR AL AMANE ». Marge DAA : `AFFICHER_MARGE` dans `src/domain/simulateur-vendeur.ts`.
+- Affichette A5 et cartes de poche avec QR code : `node scripts/supports-qr.mjs <origine> <dossier>`.
+
 ## Contrôle de présence GPS
 
 - RM-05 révisée (8 déc. 2026) : présence confirmée à **100 m** ou moins du point de vente, avec une mesure GPS

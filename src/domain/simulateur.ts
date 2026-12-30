@@ -20,6 +20,8 @@ const COEF_TVA = 1.1;
 const TAUX_TAKAFUL = 0.00605;
 /** Paramètres!C11. */
 export const VALIDITE_OFFRE = '31 décembre 2026';
+/** Même date au format AAAA-MM-JJ : à modifier en même temps que VALIDITE_OFFRE. */
+export const VALIDITE_FIN = '2026-12-31';
 
 export type CodeSegment = 'salarie' | 'fonctionnaire' | 'professionnel' | 'societe';
 export type Offre = 'basique' | 'easy';

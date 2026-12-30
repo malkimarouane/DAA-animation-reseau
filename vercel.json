@@ -1,8 +1,15 @@
 {
   "framework": "vite",
-  "rewrites": [{ "source": "/((?!assets/|sw.js|workbox-|manifest.webmanifest|.*\\.png).*)", "destination": "/index.html" }],
+  "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "simulateur-.*" }], "destination": "/simu/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/simu", "destination": "/simu/index.html" },
+    { "source": "/((?!simu/|assets/|sw.js|workbox-|manifest.webmanifest|.*\\.png).*)", "destination": "/index.html" }
+  ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/simu/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
       { "key": "Referrer-Policy", "value": "same-origin" },
