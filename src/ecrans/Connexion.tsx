@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { connexion, type Session } from '../lib/auth';
 import { AGENCES, PILOTAGE } from '../domain/agences';
+import { CHEMIN_SIMU } from '../domain/simulateur-vendeur';
 import { Icone } from './icones';
 
 const CLE_AGENCE = 'daa-derniere-agence';
@@ -72,6 +73,10 @@ export function Connexion({ onConnecte }: { onConnecte: (s: Session) => void }) 
         <button className="btn bp" type="submit" style={{ marginTop: 26 }} disabled={envoi}>
           {envoi ? 'Connexion…' : <>Se connecter <Icone nom="chevron" taille={20} /></>}
         </button>
+        {/* un vendeur arrivé ici par erreur trouve son application */}
+        <a className="btn bs" href={CHEMIN_SIMU} style={{ marginTop: 12, textDecoration: 'none' }}>
+          <Icone nom="calcul" taille={20} />Vendeur en showroom : ouvrir le simulateur
+        </a>
         <div className="lg-ft">Session conservée 30 jours sur cet appareil.<br />Usage interne — DAR AL AMANE, Saham Bank.</div>
       </form>
     </div>
