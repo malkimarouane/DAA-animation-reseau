@@ -33,6 +33,12 @@ describe('Simulateur des vendeurs', () => {
     expect(partageClient(O, p).texte).toContain(MENTION);
   });
 
+  it('« Professionnel » sans « vie privée », calcul inchangé', () => {
+    const t = partageClient(O, { ...PARAMETRES_DEFAUT, segment: 'professionnel' }).texte.replace(/\s/g, ' ');
+    expect(t).toContain('Profil : Professionnel •');
+    expect(t).toContain('7 223 DH / mois');
+  });
+
   it('simulation présentable', () => {
     expect(simulationValide(p)).toBe(true);
     expect(simulationValide({ ...p, avance: 250000 })).toBe(false);

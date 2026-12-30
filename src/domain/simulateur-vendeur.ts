@@ -3,7 +3,7 @@
 // ce qui est propre à cette application : adresse, réglages, messages.
 
 import { lireParametresSimulation, type Partage } from './partage';
-import { dh, libelleSegment, ligne, type ParametresSimulation } from './simulateur';
+import { LISTE_SEGMENTS, dh, libelleSegment, ligne, type CodeSegment, type ParametresSimulation } from './simulateur';
 
 /**
  * Affiche la marge DAA et le prix de revente (qui permet de la déduire).
@@ -13,6 +13,10 @@ export const AFFICHER_MARGE = false;
 
 export const CHEMIN_SIMU = '/simu/';
 export const PRIX_MAXIMUM = 10_000_000;
+
+/** Libellés de cette application : « Professionnel » tout court, à la demande de la direction. */
+export const libelleClient = (code: CodeSegment) => (code === 'professionnel' ? 'Professionnel' : libelleSegment(code));
+export const TYPES_CLIENT = LISTE_SEGMENTS.map((s) => ({ code: s.code, libelle: libelleClient(s.code) }));
 
 export const urlSimu = (origine: string) => `${origine.replace(/\/$/, '')}${CHEMIN_SIMU}`;
 
@@ -43,7 +47,7 @@ export function partageClient(origine: string, p: ParametresSimulation): Partage
   const texte = [
     'Bonjour,', '',
     'Voici votre simulation Mourabaha Auto DAR AL AMANE :',
-    `• Profil : ${libelleSegment(p.segment)}`,
+    `• Profil : ${libelleClient(p.segment)}`,
     `• Prix du véhicule : ${dh(p.prix)} DH`,
     ...(p.avance > 0 ? [`• Avance : ${dh(p.avance)} DH`] : []),
     `• Durée : ${p.duree} mois`,

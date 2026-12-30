@@ -3,11 +3,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lienWhatsApp } from '../src/domain/partage';
 import {
-  LISTE_SEGMENTS, PARAMETRES_DEFAUT, dh, dureeValide, dureesEligibles, estSegment, ligne, montantMourabaha,
+  PARAMETRES_DEFAUT, dh, dureeValide, dureesEligibles, estSegment, ligne, montantMourabaha,
   type CodeSegment, type ParametresSimulation,
 } from '../src/domain/simulateur';
 import {
-  AFFICHER_MARGE, MENTION, PRIX_MAXIMUM, estLienDeSimulation, lireLien, partageAppliVendeur, partageClient, simulationValide, urlSimu,
+  AFFICHER_MARGE, MENTION, PRIX_MAXIMUM, TYPES_CLIENT, estLienDeSimulation, lireLien, partageAppliVendeur, partageClient, simulationValide, urlSimu,
 } from '../src/domain/simulateur-vendeur';
 import { BoutonPartager } from '../src/ecrans/Partage';
 import { Icone } from '../src/ecrans/icones';
@@ -104,7 +104,7 @@ export function Simu() {
         <section className="card">
           <div className="lbl" id="su-client">Votre client</div>
           <div className="su-seg" role="group" aria-labelledby="su-client">
-            {LISTE_SEGMENTS.map((s) => (
+            {TYPES_CLIENT.map((s) => (
               <button key={s.code} className={`chip${p.segment === s.code ? ' on' : ''}`} aria-pressed={p.segment === s.code} onClick={() => choisir(s.code)}>{s.libelle}</button>
             ))}
           </div>
