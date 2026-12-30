@@ -91,8 +91,7 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 - Adresse dédiée recommandée : ajouter un domaine `simulateur-….vercel.app` au projet Vercel ; `vercel.json` redirige
   alors sa racine vers `/simu/`. Sur le domaine de l'application interne, un téléphone Android où celle-ci est déjà
   installée ouvre `/simu/` dedans et ne propose pas l'installation (les deux périmètres se recouvrent).
-- Barèmes et date de validité : `src/domain/simulateur.ts` (`VALIDITE_OFFRE` et `VALIDITE_FIN`). Date échue : la mention
-  devient « Conditions à confirmer avec DAR AL AMANE ». Marge DAA : `AFFICHER_MARGE` dans `src/domain/simulateur-vendeur.ts`.
+- Barèmes : `src/domain/simulateur.ts`. Aucune date de validité affichée. Marge DAA : `AFFICHER_MARGE` dans `src/domain/simulateur-vendeur.ts`.
 - Affichette A5 et cartes de poche avec QR code : `node scripts/supports-qr.mjs <origine> <dossier>`.
 
 ## Contrôle de présence GPS

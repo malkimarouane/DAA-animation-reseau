@@ -7,7 +7,7 @@ import {
   type CodeSegment, type ParametresSimulation,
 } from '../src/domain/simulateur';
 import {
-  AFFICHER_MARGE, PRIX_MAXIMUM, estLienDeSimulation, lireLien, mention, partageAppliVendeur, partageClient, simulationValide, urlSimu,
+  AFFICHER_MARGE, MENTION, PRIX_MAXIMUM, estLienDeSimulation, lireLien, partageAppliVendeur, partageClient, simulationValide, urlSimu,
 } from '../src/domain/simulateur-vendeur';
 import { BoutonPartager } from '../src/ecrans/Partage';
 import { Icone } from '../src/ecrans/icones';
@@ -75,7 +75,7 @@ export function Simu() {
   const lignes = useMemo(() => dureesEligibles(p.segment).map((d) => ligne(p, d)), [p]);
   const r = lignes.find((l) => l.duree === p.duree);
   const valide = simulationValide(p);
-  const partage = partageClient(ORIGINE, p, new Date());
+  const partage = partageClient(ORIGINE, p);
   const demanderInstallation = async () => { if (!(await installer())) setGuide(true); };
 
   return (
@@ -144,7 +144,7 @@ export function Simu() {
             <BoutonPartager libelle="SMS, e-mail ou copie" partage={partage} disabled={!valide} />
           </div>
         )}
-        <p className="note">{mention(new Date())}</p>
+        <p className="note">{MENTION}</p>
       </main>
 
       {guide && <Guide onFermer={() => setGuide(false)} />}
