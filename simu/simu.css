@@ -1,0 +1,33 @@
+/* Simulateur des vendeurs : compléments à la charte (src/styles.css) */
+.su{padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+.su .card{padding:14px;margin-bottom:0}
+.su-inst{display:flex;align-items:center;gap:12px;background:var(--vertP);border:1px solid #BFDCCB;border-radius:var(--r);padding:10px 10px 10px 14px;margin-bottom:12px}
+.su-inst div{flex:1;min-width:0}
+.su-inst b,.su-inst span{display:block;font-size:14px;line-height:1.35}
+.su-inst span{font-size:12.5px;color:#234F3B}
+.su-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.su-seg .chip{justify-content:center;text-align:center;border-radius:12px;padding:6px 8px;min-height:46px;font-size:13.5px;line-height:1.2}
+.su-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.su-mt{position:relative}
+.su-mt .inp{padding-right:42px;font-size:18px;font-weight:700}
+.su-mt span{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--gris);pointer-events:none}
+.su-err{color:var(--alerte);font-size:13px;font-weight:700;margin-top:8px}
+.su-dl{margin-top:14px}
+.su-dur{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.su-dur button{min-height:56px;border:1.5px solid #DCD6C2;border-radius:12px;background:var(--blanc);padding:6px 4px;line-height:1.35}
+.su-dur b,.su-dur span{display:block;font-size:14px}
+.su-dur span{font-size:12.5px;color:var(--gris);white-space:nowrap}
+.su-dur .on{background:var(--vertP);border-color:var(--vert);box-shadow:inset 0 0 0 1px var(--vert)}
+.su-dur .on b,.su-dur .on span{color:var(--vertF)}
+.su .res{margin:12px 0;padding:16px 18px}
+.su-v{font-size:42px}
+.su-v small{font-size:17px;font-weight:600;letter-spacing:0}
+.su .resd{margin-top:10px;padding-top:10px}
+.su-wa{text-decoration:none}
+.su-f{max-height:92vh;overflow:auto}
+.su-m{margin-bottom:0}
+.su-url{text-align:center;font-size:13.5px;font-weight:700;color:var(--vertF);word-break:break-all;margin-bottom:14px}
+.su-p{margin-bottom:10px}
+.su-et{list-style:none;margin:0 0 20px;padding:0}
+.su-et li{display:flex;align-items:flex-start;gap:4px;font-size:15px;line-height:1.5;padding:10px 0;border-bottom:1px solid var(--traitC)}
+.su-et .etape{flex:none}

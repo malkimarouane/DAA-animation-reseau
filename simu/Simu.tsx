@@ -1,0 +1,216 @@
+// « Simulateur DAR AL AMANE » : un seul écran, pensé pour le vendeur face à son client.
+// Mourabaha Basique uniquement. Le taux n'est jamais affiché ni transmis.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lienWhatsApp } from '../src/domain/partage';
+import {
+  LISTE_SEGMENTS, PARAMETRES_DEFAUT, dh, dureeValide, dureesEligibles, estSegment, ligne, montantMourabaha,
+  type CodeSegment, type ParametresSimulation,
+} from '../src/domain/simulateur';
+import {
+  AFFICHER_MARGE, PRIX_MAXIMUM, estLienDeSimulation, lireLien, mention, partageAppliVendeur, partageClient, simulationValide, urlSimu,
+} from '../src/domain/simulateur-vendeur';
+import { BoutonPartager } from '../src/ecrans/Partage';
+import { Icone } from '../src/ecrans/icones';
+import { cheminSvg, encoderQR } from '../src/outils/qr';
+import { appareil, installer, navigateurIntegre, ouverteDepuisAccueil, useInstallation, type Appareil } from './installation';
+
+const CLE = 'daa-simu';
+const ORIGINE = window.location.origin;
+/** Le client qui ouvre le lien reçu voit sa simulation, pas l'invitation à installer. */
+const recuParLien = estLienDeSimulation(window.location.search);
+
+function parametresInitiaux(): ParametresSimulation {
+  if (recuParLien) return lireLien(window.location.search);
+  try {
+    const v = JSON.parse(localStorage.getItem(CLE) ?? '{}') as Partial<ParametresSimulation>;
+    const segment = estSegment(v.segment) ? v.segment : PARAMETRES_DEFAUT.segment;
+    const num = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.min(x, PRIX_MAXIMUM) : d);
+    return {
+      offre: 'basique', segment,
+      prix: num(v.prix, PARAMETRES_DEFAUT.prix), avance: num(v.avance, PARAMETRES_DEFAUT.avance),
+      duree: dureeValide(segment, num(v.duree, PARAMETRES_DEFAUT.duree)),
+    };
+  } catch { return PARAMETRES_DEFAUT; }
+}
+
+/** Champ en dirhams : milliers séparés pendant la saisie, tout sélectionné au toucher. */
+function Montant({ id, libelle, valeur, onChange }: { id: string; libelle: string; valeur: number; onChange: (x: number) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const chiffresApres = useRef<number | null>(null);
+  const texte = valeur > 0 ? dh(valeur) : '';
+  // les espaces ajoutées ne doivent pas déplacer le curseur
+  useLayoutEffect(() => {
+    const n = chiffresApres.current;
+    if (n === null || !ref.current) return;
+    chiffresApres.current = null;
+    let i = texte.length;
+    for (let reste = n; i > 0 && reste > 0; i--) if (/\d/.test(texte[i - 1])) reste--;
+    ref.current.setSelectionRange(i, i);
+  });
+  return (
+    <div className="su-ch">
+      <label className="lbl" htmlFor={id}>{libelle}</label>
+      <div className="su-mt">
+        <input ref={ref} className="inp" id={id} type="text" inputMode="numeric" autoComplete="off" placeholder="0" value={texte}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => {
+            const t = e.target.value;
+            chiffresApres.current = t.slice(e.target.selectionStart ?? t.length).replace(/\D/g, '').length;
+            onChange(Math.min(Number(t.replace(/\D/g, '')) || 0, PRIX_MAXIMUM));
+          }} />
+        <span>DH</span>
+      </div>
+    </div>
+  );
+}
+
+export function Simu() {
+  const [p, setP] = useState(parametresInitiaux);
+  const [guide, setGuide] = useState(false);
+  const [qr, setQr] = useState(false);
+  const { installee } = useInstallation();
+  useEffect(() => { localStorage.setItem(CLE, JSON.stringify(p)); }, [p]);
+
+  const choisir = (segment: CodeSegment) => setP((v) => ({ ...v, segment, duree: dureeValide(segment, v.duree) }));
+  const lignes = useMemo(() => dureesEligibles(p.segment).map((d) => ligne(p, d)), [p]);
+  const r = lignes.find((l) => l.duree === p.duree);
+  const valide = simulationValide(p);
+  const partage = partageClient(ORIGINE, p, new Date());
+  const demanderInstallation = async () => { if (!(await installer())) setGuide(true); };
+
+  return (
+    <>
+      <header className="hd">
+        <img className="hd-logo" src="/simu/logo.png" alt="DAR AL AMANE" />
+        <div className="hd-c">
+          <div className="hd-t">Simulateur Mourabaha Auto</div>
+          <div className="hd-s">DAR AL AMANE · Saham Bank</div>
+        </div>
+        {!recuParLien && (
+          <button className="hd-out" aria-label="Donner l’application à un collègue" onClick={() => setQr(true)}><Icone nom="qr" /></button>
+        )}
+      </header>
+
+      <main className="bd su">
+        {!ouverteDepuisAccueil && !recuParLien && (installee ? (
+          <div className="al g" role="status"><Icone nom="coche" taille={20} />Application installée. Ouvrez-la depuis l’écran d’accueil de votre téléphone.</div>
+        ) : (
+          <div className="su-inst">
+            <div><b>Gardez-le sur votre téléphone</b><span>Sans compte, utilisable sans réseau.</span></div>
+            <button className="btn bs sm" onClick={() => void demanderInstallation()}><Icone nom="telecharger" taille={18} />Installer</button>
+          </div>
+        ))}
+
+        <section className="card">
+          <div className="lbl" id="su-client">Votre client</div>
+          <div className="su-seg" role="group" aria-labelledby="su-client">
+            {LISTE_SEGMENTS.map((s) => (
+              <button key={s.code} className={`chip${p.segment === s.code ? ' on' : ''}`} aria-pressed={p.segment === s.code} onClick={() => choisir(s.code)}>{s.libelle}</button>
+            ))}
+          </div>
+          <div className="su-2">
+            <Montant id="su-prix" libelle="Prix du véhicule" valeur={p.prix} onChange={(prix) => setP((v) => ({ ...v, prix }))} />
+            <Montant id="su-avance" libelle="Avance" valeur={p.avance} onChange={(avance) => setP((v) => ({ ...v, avance }))} />
+          </div>
+          {!valide && (
+            <div className="su-err" role="alert">{p.prix > 0 ? 'L’avance doit être inférieure au prix du véhicule.' : 'Saisissez le prix du véhicule.'}</div>
+          )}
+          <div className="lbl su-dl" id="su-duree">Durée et mensualité</div>
+          <div className="su-dur" role="group" aria-labelledby="su-duree">
+            {lignes.map((l) => (
+              <button key={l.duree} className={p.duree === l.duree ? 'on' : ''} aria-pressed={p.duree === l.duree} onClick={() => setP((v) => ({ ...v, duree: l.duree }))}>
+                <b>{l.duree} mois</b><span>{valide ? `${dh(l.mensualiteTotale!)} DH` : '–'}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="res" aria-live="polite">
+          <div className="resl">Mensualité, Takaful compris</div>
+          <div className="resv su-v">{valide ? dh(r?.mensualiteTotale ?? 0) : '–'} <small>DH / mois</small></div>
+          <div className="resd">
+            Pendant {p.duree} mois{valide && <> · Montant financé {dh(montantMourabaha(p))} DH<br />Takaful inclus : {dh(r?.takaful ?? 0)} DH / mois</>}
+            {AFFICHER_MARGE && valide && <><br />Prix de revente {dh(r?.prixRevente ?? 0)} DH · Marge DAA {dh(r?.marge ?? 0)} DH</>}
+          </div>
+        </section>
+
+        {recuParLien ? (
+          <div className="note">Pour votre offre, adressez-vous à votre conseiller en showroom ou à une agence DAR AL AMANE.</div>
+        ) : (
+          <div className="pile">
+            {valide
+              ? <a className="btn bp su-wa" href={lienWhatsApp(partage.texte)} target="_blank" rel="noopener noreferrer"><Icone nom="whatsapp" />Envoyer au client par WhatsApp</a>
+              : <button className="btn bp" disabled><Icone nom="whatsapp" />Envoyer au client par WhatsApp</button>}
+            <BoutonPartager libelle="SMS, e-mail ou copie" partage={partage} disabled={!valide} />
+          </div>
+        )}
+        <p className="note">{mention(new Date())}</p>
+      </main>
+
+      {guide && <Guide onFermer={() => setGuide(false)} />}
+      {qr && <DonnerApplication onFermer={() => setQr(false)} />}
+    </>
+  );
+}
+
+function Feuille({ titre, onFermer, children }: { titre: string; onFermer: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') onFermer(); };
+    document.addEventListener('keydown', f);
+    return () => document.removeEventListener('keydown', f);
+  }, [onFermer]);
+  return (
+    <div className="dlg" role="dialog" aria-modal="true" aria-label={titre} onClick={onFermer}>
+      <div className="dlg-c su-f" onClick={(e) => e.stopPropagation()}>
+        <div className="dlg-t">{titre}</div>
+        {children}
+        <button className="btn bs" onClick={onFermer}>Fermer</button>
+      </div>
+    </div>
+  );
+}
+
+const ETAPES: Record<'iphone' | 'android', readonly React.ReactNode[]> = {
+  iphone: [
+    <>Dans <b>Safari</b>, touchez <b>Partager</b> (le carré avec une flèche vers le haut). S’il n’est pas visible, touchez d’abord <b>•••</b>.</>,
+    <>Faites défiler et touchez <b>Sur l’écran d’accueil</b>.</>,
+    <>Touchez <b>Ajouter</b>, puis ouvrez l’application une première fois avec Internet.</>,
+  ],
+  android: [
+    <>Dans <b>Chrome</b>, touchez les <b>trois points</b> en haut à droite.</>,
+    <>Touchez <b>Ajouter à l’écran d’accueil</b>, ou <b>Installer l’application</b>.</>,
+    <>Touchez <b>Installer</b>, puis ouvrez l’application une première fois avec Internet.</>,
+  ],
+};
+
+function Guide({ onFermer }: { onFermer: () => void }) {
+  const [tel, setTel] = useState<Exclude<Appareil, 'autre'>>(appareil === 'iphone' ? 'iphone' : 'android');
+  return (
+    <Feuille titre="Installer le simulateur" onFermer={onFermer}>
+      {navigateurIntegre && (
+        <div className="al">Cette page est ouverte dans une autre application. Ouvrez-la d’abord dans {appareil === 'iphone' ? 'Safari' : 'Chrome'}, depuis le menu, ou scannez le QR code avec l’appareil photo.</div>
+      )}
+      <div className="seg">
+        {([['android', 'Android'], ['iphone', 'iPhone']] as const).map(([k, t]) => (
+          <button key={k} className={`chip${tel === k ? ' on' : ''}`} aria-pressed={tel === k} onClick={() => setTel(k)}>{t}</button>
+        ))}
+      </div>
+      <ol className="su-et">{ETAPES[tel].map((e, i) => <li key={i}><span className="etape">{i + 1}</span><div>{e}</div></li>)}</ol>
+    </Feuille>
+  );
+}
+
+function DonnerApplication({ onFermer }: { onFermer: () => void }) {
+  const url = urlSimu(ORIGINE);
+  const { d, taille } = useMemo(() => cheminSvg(encoderQR(url)), [url]);
+  return (
+    <Feuille titre="Donner l’application à un collègue" onFermer={onFermer}>
+      <div className="dlg-m su-m">À scanner avec l’appareil photo du téléphone. Touchez ensuite « Installer ».</div>
+      <svg className="plvqr" width={220} height={220} viewBox={`0 0 ${taille} ${taille}`} role="img" aria-label={`QR code : ${url}`} shapeRendering="crispEdges">
+        <rect width={taille} height={taille} fill="#fff" /><path d={d} fill="#262A2D" />
+      </svg>
+      <div className="su-url">{url.replace(/^https?:\/\//, '')}</div>
+      <div className="su-p"><BoutonPartager libelle="Envoyer le lien" partage={partageAppliVendeur(ORIGINE)} /></div>
+    </Feuille>
+  );
+}
