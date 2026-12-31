@@ -47,7 +47,8 @@ export function partageClient(origine: string, p: ParametresSimulation): Partage
     `• Prix du véhicule : ${dh(p.prix)} DH`,
     ...(p.avance > 0 ? [`• Avance : ${dh(p.avance)} DH`, `• Montant à financer : ${dh(montantMourabaha(p))} DH`] : []),
     `• Durée : ${p.duree} mois`,
-    `• Mensualité, Takaful compris : ${dh(l.mensualiteTotale ?? 0)} DH / mois`,
+    `• Mensualité hors Takaful : ${dh(l.mensualite ?? 0)} DH / mois`,
+    `• Takaful à inclure : ${dh(l.takaful ?? 0)} DH / mois`,
     '', `Retrouvez votre simulation ici : ${url}`, '', MENTION,
   ].join('\n');
   return { titre: 'Votre simulation Mourabaha Auto — DAR AL AMANE', texte, url };

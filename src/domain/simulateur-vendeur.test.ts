@@ -23,7 +23,9 @@ describe('Simulateur des vendeurs', () => {
 
   it('message au client : mensualité, ni taux ni marge', () => {
     const t = partageClient(O, PARAMETRES_DEFAUT).texte.replace(/\s/g, ' '); // espaces insécables
-    expect(t).toContain('7 223 DH / mois'); // classeur Excel : 7 223,05
+    // classeur Excel : mensualité 7 046,59 et Takaful 176,46
+    expect(t).toContain('Mensualité hors Takaful : 7 047 DH / mois');
+    expect(t).toContain('Takaful à inclure : 176 DH / mois');
     expect(t).not.toMatch(/taux|marge|revente|%|Easy/i);
     expect(partageAppliVendeur(O).texte).toContain('https://exemple.ma/simu/');
   });
@@ -36,7 +38,7 @@ describe('Simulateur des vendeurs', () => {
   it('« Professionnel » sans « vie privée », calcul inchangé', () => {
     const t = partageClient(O, { ...PARAMETRES_DEFAUT, segment: 'professionnel' }).texte.replace(/\s/g, ' ');
     expect(t).toContain('Profil : Professionnel •');
-    expect(t).toContain('7 223 DH / mois');
+    expect(t).toContain('7 047 DH / mois');
   });
 
   it('montant à financer dans le message, seulement avec une avance', () => {
