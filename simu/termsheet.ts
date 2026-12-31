@@ -10,7 +10,6 @@ const M = 100; // marge
 
 // textes de la fiche argumentaire (src/domain/outils.ts), raccourcis
 const ATOUTS = [
-  ['Sans intérêt', 'Ni intérêt, ni pénalité de retard capitalisée.'],
   ['Accord sous 24 heures', 'À compter de l’entrée en relation.'],
   ['Conformité validée', 'Produits validés par le Conseil Supérieur des Ouléma.'],
 ] as const;
@@ -72,7 +71,7 @@ async function dessiner(p: ParametresSimulation, date: Date): Promise<HTMLCanvas
   y += t.lignes.length * hr + 48;
 
   // ── atouts ──
-  const e = 24, la = (D - M - 2 * e) / 3, ha = 196;
+  const e = 24, la = (D - M - e * (ATOUTS.length - 1)) / ATOUTS.length, ha = 170;
   ATOUTS.forEach(([titre, texte], i) => {
     const x = M + i * (la + e);
     g.fillStyle = C.sable; rectArrondi(g, x, y, la, ha, 20); g.fill();
@@ -85,11 +84,12 @@ async function dessiner(p: ParametresSimulation, date: Date): Promise<HTMLCanvas
   });
 
   // ── pied ──
-  g.fillStyle = C.ivoire; g.fillRect(0, H - 196, L, 196);
-  g.fillStyle = C.orange; g.fillRect(0, H - 196, L, 5);
-  ecrire('Pour concrétiser votre projet', M, H - 136, 25, true, C.anthracite);
-  ecrire('Adressez-vous à votre conseiller en showroom ou à une agence DAR AL AMANE.', M, H - 100, 22, false, C.anthracite);
-  ecrire(`${MENTION} Offre ferme après étude du dossier.`, M, H - 54, 19, false, C.gris);
+  g.fillStyle = C.ivoire; g.fillRect(0, H - 210, L, 210);
+  g.fillStyle = C.orange; g.fillRect(0, H - 210, L, 5);
+  ecrire('Pour concrétiser votre projet', M, H - 154, 25, true, C.anthracite);
+  ecrire('Adressez-vous à votre conseiller en showroom ou à une agence DAR AL AMANE,', M, H - 116, 22, false, C.anthracite);
+  ecrire('ou appelez directement le 2211.', M, H - 84, 22, true, C.orangeT);
+  ecrire(`${MENTION} Offre ferme après étude du dossier.`, M, H - 40, 19, false, C.gris);
   return cv;
 }
 
