@@ -70,6 +70,7 @@ export function Simu() {
   const [guide, setGuide] = useState(false);
   const [qr, setQr] = useState(false);
   const [envoi, setEnvoi] = useState(false);
+  const [enCours, setEnCours] = useState(false);
   const { installee } = useInstallation();
   useEffect(() => { localStorage.setItem(CLE, JSON.stringify(p)); }, [p]);
 
@@ -77,6 +78,18 @@ export function Simu() {
   const lignes = useMemo(() => dureesEligibles(p.segment).map((d) => ligne(p, d)), [p]);
   const r = lignes.find((l) => l.duree === p.duree);
   const valide = simulationValide(p);
+  // un seul geste : le PDF est créé puis la feuille de partage du téléphone s'ouvre (WhatsApp, e-mail…)
+  const envoyer = async () => {
+    setEnCours(true);
+    try {
+      const { pdf } = await creerTermSheet(p, new Date());
+      if (navigator.canShare?.({ files: [pdf] })) await navigator.share({ files: [pdf] });
+      else setEnvoi(true);
+    } catch (e) {
+      // partage refusé (téléphone trop lent, navigateur limité) : l'aperçu permet de partager ou de télécharger
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setEnvoi(true);
+    } finally { setEnCours(false); }
+  };
   const demanderInstallation = async () => { if (!(await installer())) setGuide(true); };
 
   return (
@@ -143,7 +156,10 @@ export function Simu() {
           <div className="note">Pour votre offre, adressez-vous à votre conseiller en showroom ou à une agence DAR AL AMANE.</div>
         ) : (
           <div className="pile">
-            <button className="btn bp" disabled={!valide} onClick={() => setEnvoi(true)}><Icone nom="document" />Envoyer le term sheet au client</button>
+            <button className="btn bp" disabled={!valide || enCours} onClick={() => void envoyer()}>
+              <Icone nom="whatsapp" />{enCours ? 'Préparation du PDF…' : 'Envoyer le PDF au client'}
+            </button>
+            <button className="btn bs" disabled={!valide || enCours} onClick={() => setEnvoi(true)}><Icone nom="document" taille={20} />Voir le PDF</button>
           </div>
         )}
         <p className="note">{MENTION}</p>
