@@ -71,7 +71,7 @@ async function dessiner(p: ParametresSimulation, date: Date): Promise<HTMLCanvas
   y += t.lignes.length * hr + 48;
 
   // ── atouts ──
-  const e = 24, la = (D - M - e * (ATOUTS.length - 1)) / ATOUTS.length, ha = 170;
+  const e = 24, la = (D - M - e * (ATOUTS.length - 1)) / ATOUTS.length, ha = 190;
   ATOUTS.forEach(([titre, texte], i) => {
     const x = M + i * (la + e);
     g.fillStyle = C.sable; rectArrondi(g, x, y, la, ha, 20); g.fill();
