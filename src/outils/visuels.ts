@@ -7,14 +7,14 @@ import { A4, A5, pdfDepuisJpeg } from './pdf';
 import { encoderQR } from './qr';
 
 // Charte v2.0 (brief §14) : orange DAA, vert clair, ivoire, sable.
-const C = {
+export const C = {
   orange: '#E97124', orangeA: '#BE5410', orangeT: '#AD4C0E', orangeP: '#FCEBDD', anthracite: '#262A2D',
   vert: '#5CA785', vertF: '#2F6E52', vertP: '#E3F0E9', ivoire: '#F0EDDE', sable: '#F5F2EB',
   gris: '#5E6166', trait: '#E2DCC8',
 };
-const POLICE = '"Open Sans", Arial, sans-serif';
+export const POLICE = '"Open Sans", Arial, sans-serif';
 // Pages au format ISO (rapport √2) : 1240 × 1754 px ≈ A4 à 150 ppp, A5 à 210 ppp.
-const L = 1240, H = 1754;
+export const L = 1240, H = 1754;
 
 async function preparer(): Promise<{ cv: HTMLCanvasElement; g: CanvasRenderingContext2D; logo: HTMLImageElement | null }> {
   await Promise.all([document.fonts.load(`400 40px ${POLICE}`), document.fonts.load(`700 40px ${POLICE}`)]).catch(() => undefined);
@@ -31,7 +31,7 @@ async function preparer(): Promise<{ cv: HTMLCanvasElement; g: CanvasRenderingCo
   return { cv, g, logo };
 }
 
-function lignes(g: CanvasRenderingContext2D, texte: string, largeur: number): string[] {
+export function lignes(g: CanvasRenderingContext2D, texte: string, largeur: number): string[] {
   const mots = texte.split(' ');
   const out: string[] = [];
   let l = '';
@@ -43,7 +43,7 @@ function lignes(g: CanvasRenderingContext2D, texte: string, largeur: number): st
   return out;
 }
 
-function rectArrondi(g: CanvasRenderingContext2D, x: number, y: number, l: number, h: number, r: number) {
+export function rectArrondi(g: CanvasRenderingContext2D, x: number, y: number, l: number, h: number, r: number) {
   g.beginPath();
   g.roundRect(x, y, l, h, r);
 }

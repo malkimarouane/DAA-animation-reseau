@@ -92,6 +92,8 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
   alors sa racine vers `/simu/`. Sur le domaine de l'application interne, un téléphone Android où celle-ci est déjà
   installée ouvre `/simu/` dedans et ne propose pas l'installation (les deux périmètres se recouvrent).
 - Barèmes : `src/domain/simulateur.ts`. Aucune date de validité affichée. Marge DAA : `AFFICHER_MARGE` dans `src/domain/simulateur-vendeur.ts`.
+- Envoi au client : term sheet A4 en PDF, dessiné sur le téléphone (`simu/termsheet.ts`, contenu dans `termSheet()`), partagé en pièce jointe.
+  Liens et QR codes diffusés : toujours l'adresse publique (`origineDiffusee`), jamais une adresse de déploiement Vercel.
 - Affichette A5 et cartes de poche avec QR code : `node scripts/supports-qr.mjs <origine> <dossier>`.
 
 ## Contrôle de présence GPS

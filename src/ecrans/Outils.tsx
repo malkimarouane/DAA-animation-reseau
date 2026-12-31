@@ -103,7 +103,7 @@ export function Simulateur({ publique = false }: { publique?: boolean }) {
   const r = g.find((l) => l.duree === p.duree);
   const avanceTrop = Number.isFinite(p.avance) && Number.isFinite(p.prix) && p.avance > p.prix;
   const montant = montantMourabaha(p);
-  const origine = publique ? window.location.origin : ORIGINE_PUBLIQUE;
+  const origine = ORIGINE_PUBLIQUE; // jamais une adresse de déploiement Vercel, fermée au public
 
   return (
     <>
