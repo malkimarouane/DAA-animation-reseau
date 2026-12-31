@@ -3,7 +3,7 @@
 // ce qui est propre à cette application : adresse, réglages, messages.
 
 import { lireParametresSimulation, type Partage } from './partage';
-import { dh, libelleSegment, ligne, type ParametresSimulation } from './simulateur';
+import { dh, libelleSegment, ligne, montantMourabaha, type ParametresSimulation } from './simulateur';
 
 /**
  * Affiche la marge DAA et le prix de revente (qui permet de la déduire).
@@ -45,7 +45,7 @@ export function partageClient(origine: string, p: ParametresSimulation): Partage
     'Voici votre simulation Mourabaha Auto DAR AL AMANE :',
     `• Profil : ${libelleSegment(p.segment)}`,
     `• Prix du véhicule : ${dh(p.prix)} DH`,
-    ...(p.avance > 0 ? [`• Avance : ${dh(p.avance)} DH`] : []),
+    ...(p.avance > 0 ? [`• Avance : ${dh(p.avance)} DH`, `• Montant à financer : ${dh(montantMourabaha(p))} DH`] : []),
     `• Durée : ${p.duree} mois`,
     `• Mensualité, Takaful compris : ${dh(l.mensualiteTotale ?? 0)} DH / mois`,
     '', `Retrouvez votre simulation ici : ${url}`, '', MENTION,

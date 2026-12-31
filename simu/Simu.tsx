@@ -112,6 +112,10 @@ export function Simu() {
             <Montant id="su-prix" libelle="Prix du véhicule" valeur={p.prix} onChange={(prix) => setP((v) => ({ ...v, prix }))} />
             <Montant id="su-avance" libelle="Avance" valeur={p.avance} onChange={(avance) => setP((v) => ({ ...v, avance }))} />
           </div>
+          <div className="su-fin" aria-live="polite">
+            <div><b>Montant à financer</b><span>Prix du véhicule moins avance</span></div>
+            <strong>{valide ? dh(montantMourabaha(p)) : '–'} <small>DH</small></strong>
+          </div>
           {!valide && (
             <div className="su-err" role="alert">{p.prix > 0 ? 'L’avance doit être inférieure au prix du véhicule.' : 'Saisissez le prix du véhicule.'}</div>
           )}
@@ -129,7 +133,7 @@ export function Simu() {
           <div className="resl">Mensualité, Takaful compris</div>
           <div className="resv su-v">{valide ? dh(r?.mensualiteTotale ?? 0) : '–'} <small>DH / mois</small></div>
           <div className="resd">
-            Pendant {p.duree} mois{valide && <> · Montant financé {dh(montantMourabaha(p))} DH<br />Takaful inclus : {dh(r?.takaful ?? 0)} DH / mois</>}
+            Pendant {p.duree} mois{valide && <> · Takaful inclus : {dh(r?.takaful ?? 0)} DH / mois</>}
             {AFFICHER_MARGE && valide && <><br />Prix de revente {dh(r?.prixRevente ?? 0)} DH · Marge DAA {dh(r?.marge ?? 0)} DH</>}
           </div>
         </section>

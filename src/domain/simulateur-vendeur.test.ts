@@ -39,6 +39,11 @@ describe('Simulateur des vendeurs', () => {
     expect(t).toContain('7 223 DH / mois');
   });
 
+  it('montant à financer dans le message, seulement avec une avance', () => {
+    expect(partageClient(O, p).texte.replace(/\s/g, ' ')).toContain('Montant à financer : 200 000 DH');
+    expect(partageClient(O, PARAMETRES_DEFAUT).texte).not.toContain('Montant à financer');
+  });
+
   it('simulation présentable', () => {
     expect(simulationValide(p)).toBe(true);
     expect(simulationValide({ ...p, avance: 250000 })).toBe(false);
