@@ -14,6 +14,16 @@ export const AFFICHER_MARGE = false;
 export const CHEMIN_SIMU = '/simu/';
 export const PRIX_MAXIMUM = 10_000_000;
 
+/** Adresse publique : la seule qui s'ouvre chez tout le monde. */
+export const ORIGINE_SIMU = 'https://daa-animation-reseau.vercel.app';
+
+/**
+ * Origine des liens et QR codes qui sortent de l'application. Les adresses de
+ * déploiement de Vercel demandent une connexion : on ne les diffuse jamais.
+ * Un domaine dédié « simulateur-… » se diffuse lui-même.
+ */
+export const origineDiffusee = (origine: string) => (/^https:\/\/simulateur-[^.]+\.vercel\.app$/.test(origine) ? origine : ORIGINE_SIMU);
+
 export const urlSimu = (origine: string) => `${origine.replace(/\/$/, '')}${CHEMIN_SIMU}`;
 
 /** Un lien reçu d'un vendeur porte une simulation ; le QR code n'en porte pas. */
@@ -23,35 +33,35 @@ export function lireLien(recherche: string): ParametresSimulation {
   return { ...lireParametresSimulation(recherche), offre: 'basique' };
 }
 
-/** Lien vers la simulation en cours. Jamais le taux. */
-export function urlSimulationVendeur(origine: string, p: ParametresSimulation): string {
-  const q = new URLSearchParams({
-    client: p.segment, prix: String(Math.round(p.prix)), avance: String(Math.round(p.avance)), duree: String(p.duree),
-  });
-  return `${urlSimu(origine)}?${q.toString()}`;
-}
-
-/** Mention sous le résultat et dans le message au client. Sans date de validité, à la demande de la direction. */
+/** Mention sous le résultat et sur le term sheet. Sans date de validité, à la demande de la direction. */
 export const MENTION = 'Simulation indicative, sous réserve d’acceptation du dossier.';
 
 /** Une simulation est présentable si elle finance un montant positif. */
 export const simulationValide = (p: ParametresSimulation) => p.prix > 0 && p.avance >= 0 && p.avance < p.prix;
 
-export function partageClient(origine: string, p: ParametresSimulation): Partage {
-  const url = urlSimulationVendeur(origine, p);
+/** Contenu du term sheet remis au client. Ni taux, ni marge, ni prix de revente. */
+export function termSheet(p: ParametresSimulation, date: Date) {
   const l = ligne(p, p.duree);
-  const texte = [
-    'Bonjour,', '',
-    'Voici votre simulation Mourabaha Auto DAR AL AMANE :',
-    `• Profil : ${libelleSegment(p.segment)}`,
-    `• Prix du véhicule : ${dh(p.prix)} DH`,
-    ...(p.avance > 0 ? [`• Avance : ${dh(p.avance)} DH`, `• Montant à financer : ${dh(montantMourabaha(p))} DH`] : []),
-    `• Durée : ${p.duree} mois`,
-    `• Mensualité hors Takaful : ${dh(l.mensualite ?? 0)} DH / mois`,
-    `• Takaful à inclure : ${dh(l.takaful ?? 0)} DH / mois`,
-    '', `Retrouvez votre simulation ici : ${url}`, '', MENTION,
-  ].join('\n');
-  return { titre: 'Votre simulation Mourabaha Auto — DAR AL AMANE', texte, url };
+  const jj = String(date.getDate()).padStart(2, '0'), mm = String(date.getMonth() + 1).padStart(2, '0');
+  const mensualite = `${dh(l.mensualite ?? 0)} DH`;
+  const takaful = `${dh(l.takaful ?? 0)} DH / mois`;
+  return {
+    fichier: `DAR-AL-AMANE-Term-sheet-${date.getFullYear()}-${mm}-${jj}.pdf`,
+    date: `${jj}/${mm}/${date.getFullYear()}`,
+    mensualite,
+    duree: `${p.duree} mois`,
+    takaful,
+    lignes: [
+      ['Produit', 'Mourabaha Auto'],
+      ['Profil du client', libelleSegment(p.segment)],
+      ['Prix du véhicule', `${dh(p.prix)} DH`],
+      ['Avance', `${dh(p.avance)} DH`],
+      ['Montant à financer', `${dh(montantMourabaha(p))} DH`],
+      ['Durée', `${p.duree} mois`],
+      ['Mensualité hors Takaful', `${mensualite} / mois`],
+      ['Takaful à inclure', takaful],
+    ] as readonly (readonly [string, string])[],
+  };
 }
 
 export function partageAppliVendeur(origine: string): Partage {

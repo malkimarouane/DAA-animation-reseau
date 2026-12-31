@@ -1,21 +1,22 @@
 // « Simulateur DAR AL AMANE » : un seul écran, pensé pour le vendeur face à son client.
 // Mourabaha Basique uniquement. Le taux n'est jamais affiché ni transmis.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { lienWhatsApp } from '../src/domain/partage';
 import {
   LISTE_SEGMENTS, PARAMETRES_DEFAUT, dh, dureeValide, dureesEligibles, estSegment, ligne, montantMourabaha,
   type CodeSegment, type ParametresSimulation,
 } from '../src/domain/simulateur';
 import {
-  AFFICHER_MARGE, MENTION, PRIX_MAXIMUM, estLienDeSimulation, lireLien, partageAppliVendeur, partageClient, simulationValide, urlSimu,
+  AFFICHER_MARGE, MENTION, PRIX_MAXIMUM, estLienDeSimulation, lireLien, origineDiffusee, partageAppliVendeur, simulationValide, urlSimu,
 } from '../src/domain/simulateur-vendeur';
 import { BoutonPartager } from '../src/ecrans/Partage';
 import { Icone } from '../src/ecrans/icones';
 import { cheminSvg, encoderQR } from '../src/outils/qr';
+import { telechargerBlob } from '../src/outils/visuels';
 import { appareil, installer, navigateurIntegre, ouverteDepuisAccueil, useInstallation, type Appareil } from './installation';
+import { creerTermSheet } from './termsheet';
 
 const CLE = 'daa-simu';
-const ORIGINE = window.location.origin;
+const ORIGINE = origineDiffusee(window.location.origin);
 /** Le client qui ouvre le lien reçu voit sa simulation, pas l'invitation à installer. */
 const recuParLien = estLienDeSimulation(window.location.search);
 
@@ -68,6 +69,8 @@ export function Simu() {
   const [p, setP] = useState(parametresInitiaux);
   const [guide, setGuide] = useState(false);
   const [qr, setQr] = useState(false);
+  const [envoi, setEnvoi] = useState(false);
+  const [enCours, setEnCours] = useState(false);
   const { installee } = useInstallation();
   useEffect(() => { localStorage.setItem(CLE, JSON.stringify(p)); }, [p]);
 
@@ -75,7 +78,18 @@ export function Simu() {
   const lignes = useMemo(() => dureesEligibles(p.segment).map((d) => ligne(p, d)), [p]);
   const r = lignes.find((l) => l.duree === p.duree);
   const valide = simulationValide(p);
-  const partage = partageClient(ORIGINE, p);
+  // un seul geste : le PDF est créé puis la feuille de partage du téléphone s'ouvre (WhatsApp, e-mail…)
+  const envoyer = async () => {
+    setEnCours(true);
+    try {
+      const { pdf } = await creerTermSheet(p, new Date());
+      if (navigator.canShare?.({ files: [pdf] })) await navigator.share({ files: [pdf] });
+      else setEnvoi(true);
+    } catch (e) {
+      // partage refusé (téléphone trop lent, navigateur limité) : l'aperçu permet de partager ou de télécharger
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setEnvoi(true);
+    } finally { setEnCours(false); }
+  };
   const demanderInstallation = async () => { if (!(await installer())) setGuide(true); };
 
   return (
@@ -142,16 +156,17 @@ export function Simu() {
           <div className="note">Pour votre offre, adressez-vous à votre conseiller en showroom ou à une agence DAR AL AMANE.</div>
         ) : (
           <div className="pile">
-            {valide
-              ? <a className="btn bp su-wa" href={lienWhatsApp(partage.texte)} target="_blank" rel="noopener noreferrer"><Icone nom="whatsapp" />Envoyer au client par WhatsApp</a>
-              : <button className="btn bp" disabled><Icone nom="whatsapp" />Envoyer au client par WhatsApp</button>}
-            <BoutonPartager libelle="SMS, e-mail ou copie" partage={partage} disabled={!valide} />
+            <button className="btn bp" disabled={!valide || enCours} onClick={() => void envoyer()}>
+              <Icone nom="whatsapp" />{enCours ? 'Préparation du PDF…' : 'Envoyer le PDF au client'}
+            </button>
+            <button className="btn bs" disabled={!valide || enCours} onClick={() => setEnvoi(true)}><Icone nom="document" taille={20} />Voir le PDF</button>
           </div>
         )}
         <p className="note">{MENTION}</p>
       </main>
 
       {guide && <Guide onFermer={() => setGuide(false)} />}
+      {envoi && <EnvoiTermSheet p={p} onFermer={() => setEnvoi(false)} />}
       {qr && <DonnerApplication onFermer={() => setQr(false)} />}
     </>
   );
@@ -215,6 +230,46 @@ function DonnerApplication({ onFermer }: { onFermer: () => void }) {
       </svg>
       <div className="su-url">{url.replace(/^https?:\/\//, '')}</div>
       <div className="su-p"><BoutonPartager libelle="Envoyer le lien" partage={partageAppliVendeur(ORIGINE)} /></div>
+    </Feuille>
+  );
+}
+
+/** Aperçu du term sheet, puis partage du PDF par la feuille de partage du téléphone. */
+function EnvoiTermSheet({ p, onFermer }: { p: ParametresSimulation; onFermer: () => void }) {
+  const [doc, setDoc] = useState<{ pdf: File; apercu: string } | null>(null);
+  const [info, setInfo] = useState('');
+  // Préparé dès l'ouverture : sur iPhone, le partage doit suivre immédiatement le toucher.
+  useEffect(() => {
+    let actif = true;
+    creerTermSheet(p, new Date())
+      .then((d) => { if (actif) setDoc(d); })
+      .catch(() => { if (actif) setInfo('Le document n’a pas pu être préparé. Fermez puis réessayez.'); });
+    return () => { actif = false; };
+  }, [p]);
+
+  const partageable = !!doc && !!navigator.canShare?.({ files: [doc.pdf] });
+  const telecharger = () => { if (doc) { telechargerBlob(doc.pdf.name, doc.pdf); setInfo('PDF téléchargé. Joignez-le à votre message au client.'); } };
+  const partager = async () => {
+    if (!doc) return;
+    try {
+      // le fichier seul : avec un texte, certaines messageries n'envoient que le texte
+      await navigator.share({ files: [doc.pdf] });
+      onFermer();
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setInfo('Partage impossible sur ce téléphone : téléchargez le PDF.');
+    }
+  };
+
+  return (
+    <Feuille titre="Term sheet pour votre client" onFermer={onFermer}>
+      <div className="su-ap">{doc ? <img src={doc.apercu} alt="Aperçu du term sheet" /> : <span>{info ? '' : 'Préparation du PDF…'}</span>}</div>
+      {info && <div className="al g" role="status">{info}</div>}
+      <div className="pile su-p">
+        {(partageable || !doc) && (
+          <button className="btn bp" disabled={!doc} onClick={() => void partager()}><Icone nom="whatsapp" />WhatsApp, e-mail…</button>
+        )}
+        <button className={`btn ${doc && !partageable ? 'bp' : 'bs'}`} disabled={!doc} onClick={telecharger}><Icone nom="telecharger" taille={20} />Télécharger le PDF</button>
+      </div>
     </Feuille>
   );
 }

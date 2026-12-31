@@ -40,7 +40,7 @@ export function pdfDepuisJpeg(jpeg: Uint8Array, largeurPx: number, hauteurPx: nu
     ecrire('\nendstream');
   });
   objet(5, `<< /Length ${contenu.length} >>\nstream\n${contenu}\nendstream`);
-  objet(6, `<< /Title (${titrePdf}) /Producer (Animation du reseau DAA) >>`);
+  objet(6, `<< /Title (${titrePdf}) /Producer (DAR AL AMANE) >>`);
   const xref = pos;
   ecrire(`xref\n0 7\n0000000000 65535 f \n`);
   for (let n = 1; n <= 6; n++) ecrire(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);

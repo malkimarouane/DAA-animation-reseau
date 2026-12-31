@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MENTION, estLienDeSimulation, lireLien, partageAppliVendeur, partageClient, simulationValide, urlSimulationVendeur,
+  MENTION, ORIGINE_SIMU, estLienDeSimulation, lireLien, origineDiffusee, partageAppliVendeur, simulationValide, termSheet,
 } from './simulateur-vendeur';
 import { PARAMETRES_DEFAUT, type ParametresSimulation } from './simulateur';
 
-const O = 'https://exemple.ma';
+const DATE = new Date(2027, 0, 5);
 const p: ParametresSimulation = { offre: 'basique', segment: 'fonctionnaire', prix: 250000, avance: 50000, duree: 84 };
+const plat = (x: unknown) => JSON.stringify(x).replace(/\s/g, ' ');
 
 describe('Simulateur des vendeurs', () => {
-  it('le lien envoyé au client restitue la même simulation', () => {
-    const u = new URL(urlSimulationVendeur(O, p));
-    expect(u.pathname).toBe('/simu/');
-    expect(lireLien(u.search)).toEqual(p);
-    expect(estLienDeSimulation(u.search)).toBe(true);
+  it('les liens déjà envoyés aux clients s’ouvrent toujours', () => {
+    const q = '?client=fonctionnaire&prix=250000&avance=50000&duree=84';
+    expect(lireLien(q)).toEqual(p);
+    expect(estLienDeSimulation(q)).toBe(true);
     expect(estLienDeSimulation('')).toBe(false);
   });
 
@@ -21,29 +21,25 @@ describe('Simulateur des vendeurs', () => {
     expect(lireLien('?easy=1').offre).toBe('basique');
   });
 
-  it('message au client : mensualité, ni taux ni marge', () => {
-    const t = partageClient(O, PARAMETRES_DEFAUT).texte.replace(/\s/g, ' '); // espaces insécables
+  it('term sheet : montants du classeur Excel, hors Takaful', () => {
+    const t = termSheet(PARAMETRES_DEFAUT, DATE);
     // classeur Excel : mensualité 7 046,59 et Takaful 176,46
-    expect(t).toContain('Mensualité hors Takaful : 7 047 DH / mois');
-    expect(t).toContain('Takaful à inclure : 176 DH / mois');
-    expect(t).not.toMatch(/taux|marge|revente|%|Easy/i);
-    expect(partageAppliVendeur(O).texte).toContain('https://exemple.ma/simu/');
+    expect(plat(t.lignes)).toContain('["Mensualité hors Takaful","7 047 DH / mois"]');
+    expect(plat(t.lignes)).toContain('["Takaful à inclure","176 DH / mois"]');
+    expect(plat(termSheet(p, DATE).lignes)).toContain('["Montant à financer","200 000 DH"]');
+    expect(t.date).toBe('05/01/2027');
+    expect(t.fichier).toBe('DAR-AL-AMANE-Term-sheet-2027-01-05.pdf');
   });
 
-  it('aucune date de validité', () => {
-    expect(partageClient(O, p).texte).not.toMatch(/202\d|valable/);
-    expect(partageClient(O, p).texte).toContain(MENTION);
+  it('term sheet : ni taux, ni marge, ni prix de revente, ni validité', () => {
+    expect(plat(termSheet(p, DATE)) + MENTION).not.toMatch(/taux|marge|revente|%|Easy|valable|vie privée/i);
   });
 
-  it('« Professionnel » sans « vie privée », calcul inchangé', () => {
-    const t = partageClient(O, { ...PARAMETRES_DEFAUT, segment: 'professionnel' }).texte.replace(/\s/g, ' ');
-    expect(t).toContain('Profil : Professionnel •');
-    expect(t).toContain('7 047 DH / mois');
-  });
-
-  it('montant à financer dans le message, seulement avec une avance', () => {
-    expect(partageClient(O, p).texte.replace(/\s/g, ' ')).toContain('Montant à financer : 200 000 DH');
-    expect(partageClient(O, PARAMETRES_DEFAUT).texte).not.toContain('Montant à financer');
+  it('liens diffusés : jamais une adresse de déploiement', () => {
+    expect(origineDiffusee('https://daa-animation-reseau-nugcve307-malki.vercel.app')).toBe(ORIGINE_SIMU);
+    expect(origineDiffusee('http://localhost:4300')).toBe(ORIGINE_SIMU);
+    expect(origineDiffusee('https://simulateur-dar-al-amane.vercel.app')).toBe('https://simulateur-dar-al-amane.vercel.app');
+    expect(partageAppliVendeur(ORIGINE_SIMU).texte).toContain('https://daa-animation-reseau.vercel.app/simu/');
   });
 
   it('simulation présentable', () => {
