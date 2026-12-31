@@ -119,21 +119,21 @@ export function Simu() {
           {!valide && (
             <div className="su-err" role="alert">{p.prix > 0 ? 'L’avance doit être inférieure au prix du véhicule.' : 'Saisissez le prix du véhicule.'}</div>
           )}
-          <div className="lbl su-dl" id="su-duree">Durée et mensualité</div>
+          <div className="lbl su-dl" id="su-duree">Durée et mensualité hors Takaful</div>
           <div className="su-dur" role="group" aria-labelledby="su-duree">
             {lignes.map((l) => (
               <button key={l.duree} className={p.duree === l.duree ? 'on' : ''} aria-pressed={p.duree === l.duree} onClick={() => setP((v) => ({ ...v, duree: l.duree }))}>
-                <b>{l.duree} mois</b><span>{valide ? `${dh(l.mensualiteTotale!)} DH` : '–'}</span>
+                <b>{l.duree} mois</b><span>{valide ? `${dh(l.mensualite!)} DH` : '–'}</span>
               </button>
             ))}
           </div>
         </section>
 
         <section className="res" aria-live="polite">
-          <div className="resl">Mensualité, Takaful compris</div>
-          <div className="resv su-v">{valide ? dh(r?.mensualiteTotale ?? 0) : '–'} <small>DH / mois</small></div>
+          <div className="resl">Mensualité hors Takaful</div>
+          <div className="resv su-v">{valide ? dh(r?.mensualite ?? 0) : '–'} <small>DH / mois</small></div>
           <div className="resd">
-            Pendant {p.duree} mois{valide && <> · Takaful inclus : {dh(r?.takaful ?? 0)} DH / mois</>}
+            Pendant {p.duree} mois{valide && <> · Takaful à inclure : {dh(r?.takaful ?? 0)} DH / mois</>}
             {AFFICHER_MARGE && valide && <><br />Prix de revente {dh(r?.prixRevente ?? 0)} DH · Marge DAA {dh(r?.marge ?? 0)} DH</>}
           </div>
         </section>
