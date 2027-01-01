@@ -6,20 +6,15 @@ import type { CodeSegment } from './simulateur';
 
 /** Réglages stables pendant ce délai : le vendeur lit le résultat, il ne tape plus. */
 export const DELAI_LECTURE_MS = 3000;
-/** Sans activité pendant ce délai, un nouveau montant est un nouveau client. */
-export const PAUSE_CLIENT_MS = 10 * 60000;
-
-/** Simulation en cours, gardée sur le téléphone et jamais envoyée : elle porte le prix. */
-export interface SimulationEnCours { prix: number; segment: CodeSegment; jour: string; derniere: number; pdf: boolean }
+/** Dernière simulation comptée, gardée sur le téléphone et jamais envoyée : elle porte les montants. */
+export interface SimulationComptee { prix: number; avance: number; segment: CodeSegment; jour: string }
 
 /**
- * Même client, même simulation : changer la durée, l'avance, ou corriger le prix dans
- * la foulée ne compte pas. Nouveau client : un autre jour, ou un autre prix ou profil
- * après dix minutes sans activité, ou après l'envoi du PDF au client précédent.
+ * Chaque nouveau résultat compte, avec ou sans PDF : autre prix, autre avance, autre profil,
+ * ou autre jour. Toucher une durée ne compte pas : toutes les durées sont déjà affichées.
  */
-export function estNouvelleSimulation(prec: SimulationEnCours | null, p: { prix: number; segment: CodeSegment }, maintenant: number, jour: string): boolean {
-  return !prec || prec.jour !== jour
-    || ((prec.prix !== p.prix || prec.segment !== p.segment) && (prec.pdf || maintenant - prec.derniere >= PAUSE_CLIENT_MS));
+export function estNouvelleSimulation(prec: SimulationComptee | null, p: Omit<SimulationComptee, 'jour'>, jour: string): boolean {
+  return !prec || prec.jour !== jour || prec.prix !== p.prix || prec.avance !== p.avance || prec.segment !== p.segment;
 }
 
 // ── Lecture (cockpit) ──

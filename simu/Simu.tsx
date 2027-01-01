@@ -85,8 +85,13 @@ export function Simu() {
   const valide = simulationValide(p);
   useEffect(() => {
     if (!touche || !valide) return;
-    const t = setTimeout(() => compter(p), DELAI_LECTURE_MS);
-    return () => clearTimeout(t);
+    // application quittée avant la fin du délai : le résultat a été vu, il compte
+    const quitter = () => { if (document.visibilityState === 'hidden') conclure(); };
+    const arreter = () => { clearTimeout(t); document.removeEventListener('visibilitychange', quitter); };
+    const conclure = () => { arreter(); compter(p); };
+    const t = setTimeout(conclure, DELAI_LECTURE_MS);
+    document.addEventListener('visibilitychange', quitter);
+    return arreter;
   }, [p, touche, valide]);
   // un seul geste : le PDF est créé puis la feuille de partage du téléphone s'ouvre (WhatsApp, e-mail…)
   const envoyer = async () => {

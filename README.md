@@ -95,7 +95,7 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 - Envoi au client : term sheet A4 en PDF, dessiné sur le téléphone (`simu/termsheet.ts`, contenu dans `termSheet()`), partagé en pièce jointe.
   Liens et QR codes diffusés : toujours l'adresse publique (`origineDiffusee`), jamais une adresse de déploiement Vercel.
 - Compteur anonyme (`simu/compteur.ts`, `src/domain/compteur.ts`, migration `compteur_simulateur`) : simulations et PDF
-  partagés, par jour et par mois, dans Synthèse du cockpit. Ni vendeur, ni client, ni montant. Un client = une simulation.
+  partagés, par jour et par mois, dans Synthèse du cockpit. Ni vendeur, ni client, ni montant. Un nouveau prix, avance ou profil = une simulation.
   Compté seulement depuis l'adresse publique (pas en local ni sur les aperçus Vercel). Hors réseau : envoyé plus tard.
   Test SQL : `supabase/tests/compteur_simulateur.sql`, après la migration et `lot1_regles.sql`.
 - Affichette A5 et cartes de poche avec QR code : `node scripts/supports-qr.mjs <origine> <dossier>`.

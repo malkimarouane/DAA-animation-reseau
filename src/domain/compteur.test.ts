@@ -1,23 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { PAUSE_CLIENT_MS, estNouvelleSimulation, parJour, parMois, totalPeriode, type Compteurs, type SimulationEnCours } from './compteur';
+import { estNouvelleSimulation, parJour, parMois, totalPeriode, type Compteurs, type SimulationComptee } from './compteur';
 
 describe('une simulation', () => {
-  const T = Date.parse('2027-01-04T10:00:00Z');
-  const prec: SimulationEnCours = { prix: 200000, segment: 'fonctionnaire' as SimulationEnCours['segment'], jour: '2027-01-04', derniere: T, pdf: false };
-  const p = { prix: prec.prix, segment: prec.segment };
-  const autre = { ...p, prix: 250000 };
+  const p = { prix: 200000, avance: 20000, segment: 'salarie' as const };
+  const prec: SimulationComptee = { ...p, jour: '2027-01-04' };
   it('compte la première, puis un nouveau jour', () => {
-    expect(estNouvelleSimulation(null, p, T, '2027-01-04')).toBe(true);
-    expect(estNouvelleSimulation(prec, p, T, '2027-01-05')).toBe(true);
+    expect(estNouvelleSimulation(null, p, prec.jour)).toBe(true);
+    expect(estNouvelleSimulation(prec, p, '2027-01-05')).toBe(true);
   });
-  it('ne recompte ni le même client, ni un prix corrigé dans la foulée', () => {
-    expect(estNouvelleSimulation(prec, p, T + 2 * PAUSE_CLIENT_MS, prec.jour)).toBe(false);
-    expect(estNouvelleSimulation(prec, autre, T + 60000, prec.jour)).toBe(false);
+  it('compte tout de suite un autre prix, une autre avance ou un autre profil', () => {
+    expect(estNouvelleSimulation(prec, { ...p, prix: 250000 }, prec.jour)).toBe(true);
+    expect(estNouvelleSimulation(prec, { ...p, avance: 0 }, prec.jour)).toBe(true);
+    expect(estNouvelleSimulation(prec, { ...p, segment: 'fonctionnaire' }, prec.jour)).toBe(true);
   });
-  it('compte un autre montant après la pause ou après le PDF', () => {
-    expect(estNouvelleSimulation(prec, autre, T + PAUSE_CLIENT_MS, prec.jour)).toBe(true);
-    expect(estNouvelleSimulation({ ...prec, pdf: true }, autre, T + 60000, prec.jour)).toBe(true);
-  });
+  it('ne recompte pas le même résultat', () => expect(estNouvelleSimulation(prec, { ...p }, prec.jour)).toBe(false));
 });
 
 describe('totaux', () => {

@@ -1,14 +1,14 @@
 // Comptage anonyme : « une simulation » ou « un PDF partagé », et l'heure. Rien d'autre ne
 // part du téléphone : ni vendeur, ni appareil, ni client, ni montant. Écrit d'abord sur
 // le téléphone, envoyé quand le réseau est là. Un échec ne gêne jamais le simulateur.
-import { estNouvelleSimulation, type SimulationEnCours } from '../src/domain/compteur';
+import { estNouvelleSimulation, type SimulationComptee } from '../src/domain/compteur';
 import { jourCasablanca } from '../src/domain/pilotage';
 import type { ParametresSimulation } from '../src/domain/simulateur';
 import { estLienDeSimulation, origineDiffusee } from '../src/domain/simulateur-vendeur';
 
 const URL_API = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const CLE_API = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-const K = { file: 'daa-simu-compteur', enCours: 'daa-simu-en-cours' };
+const K = { file: 'daa-simu-compteur', derniere: 'daa-simu-derniere' };
 
 interface Evenement { id: string; type: 'simulation' | 'pdf'; fait_at: string }
 
@@ -40,9 +40,8 @@ async function envoyer() {
 export function compter(p: ParametresSimulation, pdf = false) {
   if (!ACTIF) return;
   const t = new Date(), jour = jourCasablanca(t);
-  const prec = lire<SimulationEnCours>(K.enCours);
-  const nouvelle = estNouvelleSimulation(prec, p, t.getTime(), jour);
-  ecrire(K.enCours, { prix: p.prix, segment: p.segment, jour, derniere: t.getTime(), pdf: pdf || (!nouvelle && !!prec?.pdf) } satisfies SimulationEnCours);
+  const nouvelle = estNouvelleSimulation(lire<SimulationComptee>(K.derniere), p, jour);
+  if (nouvelle) ecrire(K.derniere, { prix: p.prix, avance: p.avance, segment: p.segment, jour } satisfies SimulationComptee);
   const evenement = (type: Evenement['type']): Evenement => ({ id: crypto.randomUUID(), type, fait_at: t.toISOString() });
   const ajouts = [...(nouvelle ? [evenement('simulation')] : []), ...(pdf ? [evenement('pdf')] : [])];
   if (!ajouts.length) return;

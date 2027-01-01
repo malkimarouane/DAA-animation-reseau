@@ -70,7 +70,7 @@ export function UsageSimulateur({ c, jours }: { c: Compteurs; jours: number | nu
           </>
         )}
       </div>
-      <div className="note">Compteur anonyme. Un client compte pour une simulation, même si le vendeur change l’avance ou la durée. Les PDF partagés ou téléchargés sont comptés, sans confirmation de réception.</div>
+      <div className="note">Compteur anonyme. Chaque nouveau prix, avance ou profil compte pour une simulation, avec ou sans PDF. Changer seulement la durée ne compte pas. Les PDF partagés ou téléchargés sont comptés, sans confirmation de réception.</div>
     </>
   );
 }
