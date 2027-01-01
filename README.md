@@ -84,8 +84,8 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 
 ## Simulateur des vendeurs (`/simu/`)
 
-- Application installable distincte, pour les vendeurs des showrooms : Mourabaha Basique uniquement, sans compte,
-  sans appel serveur. Sources dans `simu/`, calcul partagé avec `src/domain/simulateur.ts`.
+- Application installable distincte, pour les vendeurs des showrooms : Mourabaha Basique uniquement, sans mot de passe.
+  Seuls appels serveur : identité du vendeur et nombre de simulations. Sources dans `simu/`, calcul partagé avec `src/domain/simulateur.ts`.
   `npm run dev:simu` en local ; `npm run build` la construit dans `dist/simu/` après l'application interne.
 - Manifeste, icône et cache propres (`vite.simu.config.ts`). La page `/simulateur` des PLV déjà imprimées est inchangée.
 - Adresse dédiée recommandée : ajouter un domaine `simulateur-….vercel.app` au projet Vercel ; `vercel.json` redirige
@@ -95,6 +95,19 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 - Envoi au client : term sheet A4 en PDF, dessiné sur le téléphone (`simu/termsheet.ts`, contenu dans `termSheet()`), partagé en pièce jointe.
   Liens et QR codes diffusés : toujours l'adresse publique (`origineDiffusee`), jamais une adresse de déploiement Vercel.
 - Affichette A5 et cartes de poche avec QR code : `node scripts/supports-qr.mjs <origine> <dossier>`.
+
+## Vendeurs ambassadeurs
+
+- Principe : l'usage réel du simulateur désigne l'ambassadeur. Seuils au même endroit : `kpi.reglages_ambassadeur()`
+  (30 jours, 5 simulations, 3 jours différents, 14 jours après la visite). Statuts : ambassadeur, à encourager, silencieux.
+- Identité : QR personnel `/simu/?v=<jeton>` créé par le commercial (geste 3 ou fiche, hors réseau compris), ou formulaire
+  à la première ouverture (affichette). Une personne = un téléphone ; plusieurs jetons possibles.
+- iPhone : l'application installée ne partage pas la mémoire de Safari. Le manifeste n'y est pas déclaré
+  (`vite.simu.config.ts`) pour que l'adresse retenue contienne le jeton ; à défaut, ressaisir le téléphone rattache à la même fiche.
+- Une simulation = un client (`suivreClient`, `src/domain/vendeurs.ts`). Les jours de visite du point de vente sont exclus.
+  Le prix, l'avance et le profil du client ne quittent jamais le téléphone.
+- Migration `vendeurs_ambassadeurs` ; tests `supabase/tests/vendeurs_ambassadeurs.sql` (après `lot1_regles.sql`).
+  Sans la migration, `/simu/` fonctionne comme avant, sans identification.
 
 ## Contrôle de présence GPS
 
@@ -144,7 +157,7 @@ un test sur le téléphone d'un commercial.
 
 ## Cockpit Direction
 
-- Le rôle `direction` ouvre un cockpit à trois onglets (Synthèse, Couverture, Équipe) à la place de
+- Le rôle `direction` ouvre un cockpit à quatre onglets (Synthèse, Couverture, Vendeurs, Équipe) à la place de
   Visite / Réseau / Pilotage / Outils ; terrain et managers sont inchangés. Code : `src/ecrans/cockpit/`.
 - Données : RPC `pilotage` + `pilotage_presence` + `cockpit` (migration `cockpit_direction`, lecture seule) :
   comparaison avec la période précédente, 12 semaines, qualité des gestes, activité par commercial et agence,

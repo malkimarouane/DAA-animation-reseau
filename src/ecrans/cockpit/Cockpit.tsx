@@ -1,7 +1,8 @@
-// Cockpit Direction — trois onglets dédiés au pilotage, à la place de
+// Cockpit Direction — quatre onglets dédiés au pilotage, à la place de
 // Visite / Réseau / Pilotage / Outils (le profil terrain est inchangé).
 //   Synthèse   : couverture, indicateurs clés et tendance, objectifs du pilote, points d'attention
 //   Couverture : villes, groupes, financeurs, alertes > 30 j, points de vente les plus suivis
+//   Vendeurs   : ambassadeurs désignés par l'usage du simulateur (Vendeurs.tsx)
 //   Équipe     : qualité du protocole, activité des agences, voix du réseau, présence GPS, reporting
 // Formules : brief §7 (RPC pilotage) et migration cockpit_direction.
 
@@ -17,7 +18,7 @@ import { Icone, type NomIcone } from '../icones';
 import { Alertes, ControlePresence, Export, Rapports } from '../Pilotage';
 import { Anneau, BarreObjectif, CourbeCouverture, HistogrammeSemaines, Sparkline } from './graphiques';
 
-export type OngletDirection = 'synthese' | 'couverture' | 'equipe';
+export type OngletDirection = 'synthese' | 'couverture' | 'vendeurs' | 'equipe';
 
 const nf = (n: number) => n.toLocaleString('fr-FR');
 const periodeLibelle = (j: number | null) => j === null ? 'depuis le lancement' : j === 30 ? 'sur 30 jours' : 'sur le trimestre';

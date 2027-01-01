@@ -14,6 +14,7 @@ import { Dialogue } from './Dialogue';
 import { Simulateur } from './Outils';
 import { Icone } from './icones';
 import { ControlePresence } from './Presence';
+import { BoutonQrVendeur, ResumeVendeurs } from './Vendeurs';
 
 interface Props {
   visite: VisiteEnCours;
@@ -75,7 +76,7 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
   const panneaux: Record<NumeroGeste, ReactNode> = {
     1: <Geste1 s={s} connus={contactsConnus} saisir={saisir} />,
     2: <Geste2 s={s} saisir={saisir} />,
-    3: <Geste3 s={s} saisir={saisir} onSimulateur={() => { setSimulateur(true); window.scrollTo(0, 0); }} />,
+    3: <Geste3 s={s} showroom_id={visite.showroom_id} noms={[...s.g1.contacts, ...contactsConnus].map((c) => c.nom)} saisir={saisir} onSimulateur={() => { setSimulateur(true); window.scrollTo(0, 0); }} />,
     4: <Geste4 s={s} saisir={saisir} />,
     5: <Geste5 s={s} saisir={saisir} />,
   };
@@ -114,6 +115,7 @@ export function Protocole({ visite, showroom, contactsConnus, visitesDuJour, onC
       </div>
 
       <ControlePresence visite={visite} showroom={showroom} onChange={onChange} />
+      <ResumeVendeurs showroom_id={visite.showroom_id} />
 
       <div className="sp">
         {NUMEROS.map((n) => {
@@ -235,7 +237,7 @@ function Geste2({ s, saisir }: { s: EtatGestes; saisir: Saisir }) {
   );
 }
 
-function Geste3({ s, saisir, onSimulateur }: { s: EtatGestes; saisir: Saisir; onSimulateur: () => void }) {
+function Geste3({ s, showroom_id, noms, saisir, onSimulateur }: { s: EtatGestes; showroom_id: string; noms: string[]; saisir: Saisir; onSimulateur: () => void }) {
   const demos = (d: number) => saisir((e) => ({ ...e, g3: { ...e.g3, demos: Math.max(0, e.g3.demos + d) } }));
   return (
     <>
@@ -251,6 +253,7 @@ function Geste3({ s, saisir, onSimulateur }: { s: EtatGestes; saisir: Saisir; on
       {/* RM-04 */}
       <div className="note">Simulez sur un véhicule du showroom, jamais sur un exemple générique.</div>
       <button className="btn bs" style={{ marginTop: 14 }} onClick={onSimulateur}><Icone nom="calcul" taille={20} />Ouvrir le simulateur</button>
+      <BoutonQrVendeur showroom_id={showroom_id} noms={noms} />
     </>
   );
 }

@@ -39,3 +39,10 @@
 .su-ap{display:flex;align-items:center;justify-content:center;aspect-ratio:210/297;max-height:52vh;margin:4px auto 14px;background:var(--sable);
   border:1px solid var(--trait);border-radius:10px;overflow:hidden;color:var(--gris);font-size:14px}
 .su-ap img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
+.su-id .lbl{margin-top:14px}
+.su-id .dlg-m{margin-bottom:4px}
+.su-id .btn{margin-top:18px}
+.su-qui{display:flex;align-items:center;gap:12px;background:var(--vertP);border-radius:12px;padding:12px 14px;margin-top:14px;color:var(--vertF);font-size:13.5px}
+.su-qui b{display:block;font-size:15px;color:var(--anthracite)}
+.su-pv{display:block;margin:16px auto 0}
+.su .hd-s{overflow:hidden;text-overflow:ellipsis}

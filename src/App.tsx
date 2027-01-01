@@ -15,6 +15,7 @@ import { SimulateurPublic } from './ecrans/SimulateurPublic';
 import { nouvelleVisite } from './domain/protocole';
 import { Icone, type NomIcone } from './ecrans/icones';
 import { Couverture, Equipe, Synthese, type OngletDirection } from './ecrans/cockpit/Cockpit';
+import { Vendeurs } from './ecrans/cockpit/Vendeurs';
 import { useCockpit } from './lib/cockpit';
 
 const CLE_VISITE = 'daa-visite-en-cours';
@@ -32,7 +33,7 @@ export function App() {
 function AppConnectee() {
   const [session, setSession] = useState<Session | null>(() => sessionLocale());
   if (!session) return <Connexion onConnecte={setSession} />;
-  // la direction a son propre cockpit (3 onglets de pilotage) ; le terrain et les managers gardent l'application
+  // la direction a son propre cockpit (4 onglets de pilotage) ; le terrain et les managers gardent l'application
   if (session.profil.role === 'direction') return <Direction session={session} onDeconnecte={() => setSession(null)} />;
   return <Application session={session} onDeconnecte={() => setSession(null)} />;
 }
@@ -134,11 +135,11 @@ function Application({ session, onDeconnecte }: { session: Session; onDeconnecte
 }
 
 const ONGLETS_DIRECTION: readonly (readonly [OngletDirection, NomIcone, string])[] = [
-  ['synthese', 'pilotage', 'Synthèse'], ['couverture', 'reseau', 'Couverture'], ['equipe', 'contact', 'Équipe'],
+  ['synthese', 'pilotage', 'Synthèse'], ['couverture', 'reseau', 'Couverture'], ['vendeurs', 'contact', 'Vendeurs'], ['equipe', 'visite', 'Équipe'],
 ];
 const CLE_ONGLET_DIRECTION = 'daa-direction-onglet';
 
-/** Cockpit Direction : trois onglets dédiés au pilotage, consultation seule. */
+/** Cockpit Direction : quatre onglets dédiés au pilotage, consultation seule. */
 function Direction({ session, onDeconnecte }: { session: Session; onDeconnecte: () => void }) {
   const reseau = useReseau(session.user_id);
   const d = useCockpit({ user_id: session.user_id, nom: session.profil.nom, agence: session.profil.agence }, supabaseConfigure || reseau.pret);
@@ -161,6 +162,7 @@ function Direction({ session, onDeconnecte }: { session: Session; onDeconnecte: 
     corps = <Fiche showroom={showroomFiche} reseau={reseau} onRetour={() => setFiche(null)} onDemarrer={() => undefined}
       retour={ONGLETS_DIRECTION.find(([k]) => k === onglet)?.[2]} lectureSeule />;
   } else if (onglet === 'couverture') corps = <Couverture d={d} onFiche={ouvrir} />;
+  else if (onglet === 'vendeurs') corps = <Vendeurs pret={supabaseConfigure || reseau.pret} onFiche={ouvrir} />;
   else if (onglet === 'equipe') corps = <Equipe d={d} />;
   else corps = <Synthese d={d} />;
 

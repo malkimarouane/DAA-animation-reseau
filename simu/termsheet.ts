@@ -2,6 +2,7 @@
 // téléphone (hors connexion compris) et exportée en PDF. Rien n'est envoyé à un serveur.
 import { MENTION, termSheet } from '../src/domain/simulateur-vendeur';
 import type { ParametresSimulation } from '../src/domain/simulateur';
+import { afficherTelephone } from '../src/domain/vendeurs';
 import { C, H, L, POLICE, lignes, rectArrondi, versPdf } from '../src/outils/visuels';
 
 /** 2480 × 3508 px : A4 à 300 points par pouce, net au zoom et à l'impression. */
@@ -9,12 +10,15 @@ const ECHELLE = 2;
 const M = 100; // marge
 
 // textes de la fiche argumentaire (src/domain/outils.ts), raccourcis
+/** Le vendeur à rappeler : son intérêt à donner son vrai nom et son vrai numéro. */
+export interface Conseiller { nom: string; telephone: string; lieu: string }
+
 const ATOUTS = [
   ['Accord sous 24 heures', 'À compter de l’entrée en relation.'],
   ['Conformité validée', 'Produits validés par le Conseil Supérieur des Ouléma.'],
 ] as const;
 
-async function dessiner(p: ParametresSimulation, date: Date): Promise<HTMLCanvasElement> {
+async function dessiner(p: ParametresSimulation, date: Date, conseiller: Conseiller | null): Promise<HTMLCanvasElement> {
   const t = termSheet(p, date);
   const logo = new Image();
   logo.src = '/simu/logo.png';
@@ -86,15 +90,23 @@ async function dessiner(p: ParametresSimulation, date: Date): Promise<HTMLCanvas
   // ── pied ──
   g.fillStyle = C.ivoire; g.fillRect(0, H - 210, L, 210);
   g.fillStyle = C.orange; g.fillRect(0, H - 210, L, 5);
-  ecrire('Pour concrétiser votre projet', M, H - 154, 25, true, C.anthracite);
-  ecrire('Adressez-vous à votre conseiller en showroom ou à une agence DAR AL AMANE,', M, H - 116, 22, false, C.anthracite);
-  ecrire('ou appelez directement le 2211.', M, H - 84, 22, true, C.orangeT);
+  if (conseiller) {
+    ecrire('Votre conseiller en showroom', M, H - 158, 20, true, C.gris);
+    g.font = `700 29px ${POLICE}`;
+    const contact = `${conseiller.nom}  ·  ${afficherTelephone(conseiller.telephone)}`;
+    ecrire(contact, M, H - 122, Math.min(29, 29 * (D - M) / g.measureText(contact).width), true, C.anthracite);
+    ecrire(lignes(g, conseiller.lieu, 560)[0] ?? '', D, H - 158, 20, false, C.gris, 'right');
+  } else {
+    ecrire('Pour concrétiser votre projet', M, H - 154, 25, true, C.anthracite);
+    ecrire('Adressez-vous à votre conseiller en showroom ou à une agence DAR AL AMANE,', M, H - 116, 22, false, C.anthracite);
+  }
+  ecrire(conseiller ? 'Ou appelez directement le 2211.' : 'ou appelez directement le 2211.', M, H - 84, 22, true, C.orangeT);
   ecrire(`${MENTION} Offre ferme après étude du dossier.`, M, H - 40, 19, false, C.gris);
   return cv;
 }
 
-export async function creerTermSheet(p: ParametresSimulation, date: Date): Promise<{ pdf: File; apercu: string }> {
-  const cv = await dessiner(p, date);
+export async function creerTermSheet(p: ParametresSimulation, date: Date, conseiller: Conseiller | null = null): Promise<{ pdf: File; apercu: string }> {
+  const cv = await dessiner(p, date, conseiller);
   const pdf = new File([await versPdf(cv, 'A4', 'Term sheet Mourabaha Auto - DAR AL AMANE')], termSheet(p, date).fichier, { type: 'application/pdf' });
   const mini = document.createElement('canvas');
   mini.width = L * 0.75; mini.height = H * 0.75;
