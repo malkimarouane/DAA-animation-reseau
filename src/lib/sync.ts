@@ -10,6 +10,8 @@ import {
   remplacerReferentiel, visitesEnAttente,
 } from './stockage';
 
+import { synchroniserVendeurs } from './vendeurs';
+
 export type DerniersPassages = Record<string, string>;
 
 /** Erreur réseau (on réessaiera) ou refus métier (on conserve et on signale). */
@@ -35,6 +37,7 @@ export function synchroniser(): Promise<RapportSync> {
 async function executer(): Promise<RapportSync> {
   const file = await visitesEnAttente();
   if (!supabaseConfigure || !navigator.onLine) {
+    if (!supabaseConfigure) await synchroniserVendeurs();
     return { envoyees: 0, enAttente: file.length, erreurs: 0, horsLigne: true };
   }
   let envoyees = 0;
@@ -62,6 +65,8 @@ async function executer(): Promise<RapportSync> {
       horsLigne = estErreurReseau(String(e));
     }
   }
+  // QR personnels créés hors réseau et statuts des vendeurs : jamais bloquant pour les visites
+  if (!horsLigne) await synchroniserVendeurs().catch(() => undefined);
   const reste = await visitesEnAttente();
   return { envoyees, enAttente: reste.length, erreurs, horsLigne };
 }

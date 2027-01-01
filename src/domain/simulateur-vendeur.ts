@@ -68,7 +68,7 @@ export function partageAppliVendeur(origine: string): Partage {
   const url = urlSimu(origine);
   return {
     titre: 'Simulateur DAR AL AMANE',
-    texte: `Le simulateur Mourabaha Auto DAR AL AMANE sur votre téléphone : ${url}\n\nOuvrez le lien puis touchez « Installer ». Sans compte ni mot de passe.`,
+    texte: `Le simulateur Mourabaha Auto DAR AL AMANE sur votre téléphone : ${url}\n\nOuvrez le lien puis touchez « Installer ». Sans mot de passe.`,
     url,
   };
 }

@@ -11,9 +11,12 @@ import {
 import { BoutonPartager } from '../src/ecrans/Partage';
 import { Icone } from '../src/ecrans/icones';
 import { cheminSvg, encoderQR } from '../src/outils/qr';
+import { DELAI_LECTURE_MS, afficherTelephone } from '../src/domain/vendeurs';
 import { telechargerBlob } from '../src/outils/visuels';
 import { appareil, installer, navigateurIntegre, ouverteDepuisAccueil, useInstallation, type Appareil } from './installation';
+import { Identification } from './Identification';
 import { creerTermSheet } from './termsheet';
+import { useVendeur, type Identite } from './vendeur';
 
 const CLE = 'daa-simu';
 const ORIGINE = origineDiffusee(window.location.origin);
@@ -66,7 +69,12 @@ function Montant({ id, libelle, valeur, onChange }: { id: string; libelle: strin
 }
 
 export function Simu() {
-  const [p, setP] = useState(parametresInitiaux);
+  const vendeur = useVendeur();
+  const { identite, etape, compter } = vendeur;
+  const [p, modifier] = useState(parametresInitiaux);
+  // seul un geste du vendeur compte : rouvrir l'application sur l'ancienne simulation n'en est pas une
+  const [touche, setTouche] = useState(false);
+  const setP = (f: (v: ParametresSimulation) => ParametresSimulation) => { setTouche(true); modifier(f); };
   const [guide, setGuide] = useState(false);
   const [qr, setQr] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -78,12 +86,17 @@ export function Simu() {
   const lignes = useMemo(() => dureesEligibles(p.segment).map((d) => ligne(p, d)), [p]);
   const r = lignes.find((l) => l.duree === p.duree);
   const valide = simulationValide(p);
+  useEffect(() => {
+    if (!touche || !valide) return;
+    const t = setTimeout(() => compter(p), DELAI_LECTURE_MS);
+    return () => clearTimeout(t);
+  }, [p, touche, valide, compter]);
   // un seul geste : le PDF est créé puis la feuille de partage du téléphone s'ouvre (WhatsApp, e-mail…)
   const envoyer = async () => {
     setEnCours(true);
     try {
-      const { pdf } = await creerTermSheet(p, new Date());
-      if (navigator.canShare?.({ files: [pdf] })) await navigator.share({ files: [pdf] });
+      const { pdf } = await creerTermSheet(p, new Date(), identite);
+      if (navigator.canShare?.({ files: [pdf] })) { await navigator.share({ files: [pdf] }); compter(p, true); }
       else setEnvoi(true);
     } catch (e) {
       // partage refusé (téléphone trop lent, navigateur limité) : l'aperçu permet de partager ou de télécharger
@@ -98,19 +111,23 @@ export function Simu() {
         <img className="hd-logo" src="/simu/logo.png" alt="DAR AL AMANE" />
         <div className="hd-c">
           <div className="hd-t">Simulateur Mourabaha Auto</div>
-          <div className="hd-s">DAR AL AMANE · Saham Bank</div>
+          <div className="hd-s">{identite?.nom ?? 'DAR AL AMANE · Saham Bank'}</div>
         </div>
-        {!recuParLien && (
+        {!recuParLien && etape.nom === 'libre' && (
           <button className="hd-out" aria-label="Donner l’application à un collègue" onClick={() => setQr(true)}><Icone nom="qr" /></button>
         )}
       </header>
 
-      <main className="bd su">
+      {etape.nom === 'chargement' && <main className="bd su"><div className="vide">Ouverture du simulateur…</div></main>}
+      {etape.nom === 'formulaire' && (
+        <Identification showrooms={etape.showrooms} invitation={etape.invitation} onValider={vendeur.inscrire} onPasVendeur={vendeur.pasVendeur} />
+      )}
+      {etape.nom === 'libre' && <main className="bd su">
         {!ouverteDepuisAccueil && !recuParLien && (installee ? (
           <div className="al g" role="status"><Icone nom="coche" taille={20} />Application installée. Ouvrez-la depuis l’écran d’accueil de votre téléphone.</div>
         ) : (
           <div className="su-inst">
-            <div><b>Gardez-le sur votre téléphone</b><span>Sans compte, utilisable sans réseau.</span></div>
+            <div><b>Gardez-le sur votre téléphone</b><span>Sans mot de passe, utilisable sans réseau.</span></div>
             <button className="btn bs sm" onClick={() => void demanderInstallation()}><Icone nom="telecharger" taille={18} />Installer</button>
           </div>
         ))}
@@ -163,10 +180,12 @@ export function Simu() {
           </div>
         )}
         <p className="note">{MENTION}</p>
-      </main>
+        {identite && <p className="note">{identite.nom} · {identite.lieu} · {afficherTelephone(identite.telephone)}. <button className="lien" onClick={() => void vendeur.changer()}>Ce n’est pas vous ?</button></p>}
+        {!identite && vendeur.horsVendeur && !recuParLien && <p className="note">Vous êtes vendeur en showroom ? <button className="lien" onClick={vendeur.sIdentifier}>Identifiez-vous</button></p>}
+      </main>}
 
       {guide && <Guide onFermer={() => setGuide(false)} />}
-      {envoi && <EnvoiTermSheet p={p} onFermer={() => setEnvoi(false)} />}
+      {envoi && <EnvoiTermSheet p={p} identite={identite} onEnvoye={() => compter(p, true)} onFermer={() => setEnvoi(false)} />}
       {qr && <DonnerApplication onFermer={() => setQr(false)} />}
     </>
   );
@@ -235,25 +254,26 @@ function DonnerApplication({ onFermer }: { onFermer: () => void }) {
 }
 
 /** Aperçu du term sheet, puis partage du PDF par la feuille de partage du téléphone. */
-function EnvoiTermSheet({ p, onFermer }: { p: ParametresSimulation; onFermer: () => void }) {
+function EnvoiTermSheet({ p, identite, onEnvoye, onFermer }: { p: ParametresSimulation; identite: Identite | null; onEnvoye: () => void; onFermer: () => void }) {
   const [doc, setDoc] = useState<{ pdf: File; apercu: string } | null>(null);
   const [info, setInfo] = useState('');
   // Préparé dès l'ouverture : sur iPhone, le partage doit suivre immédiatement le toucher.
   useEffect(() => {
     let actif = true;
-    creerTermSheet(p, new Date())
+    creerTermSheet(p, new Date(), identite)
       .then((d) => { if (actif) setDoc(d); })
       .catch(() => { if (actif) setInfo('Le document n’a pas pu être préparé. Fermez puis réessayez.'); });
     return () => { actif = false; };
-  }, [p]);
+  }, [p, identite]);
 
   const partageable = !!doc && !!navigator.canShare?.({ files: [doc.pdf] });
-  const telecharger = () => { if (doc) { telechargerBlob(doc.pdf.name, doc.pdf); setInfo('PDF téléchargé. Joignez-le à votre message au client.'); } };
+  const telecharger = () => { if (doc) { telechargerBlob(doc.pdf.name, doc.pdf); onEnvoye(); setInfo('PDF téléchargé. Joignez-le à votre message au client.'); } };
   const partager = async () => {
     if (!doc) return;
     try {
       // le fichier seul : avec un texte, certaines messageries n'envoient que le texte
       await navigator.share({ files: [doc.pdf] });
+      onEnvoye();
       onFermer();
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) setInfo('Partage impossible sur ce téléphone : téléchargez le PDF.');

@@ -81,6 +81,8 @@ export async function connexion(agence: string, matricule: string): Promise<Sess
 export async function deconnexion(): Promise<void> {
   localStorage.removeItem(CLE_DEBUT);
   localStorage.removeItem(CLE_PROFIL);
+  // noms et téléphones des vendeurs : rien ne reste après la déconnexion (sauf les QR pas encore envoyés)
+  for (const c of ['daa-vendeurs-classement', 'daa-vendeurs-terrain']) localStorage.removeItem(c);
   await effacerTout();
   await supabase.auth.signOut().catch(() => undefined);
 }

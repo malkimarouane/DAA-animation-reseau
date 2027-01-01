@@ -4,6 +4,7 @@
 import type { Showroom, VisiteLocale } from '../domain/types';
 import type { Reseau } from '../lib/donnees';
 import { Icone } from './icones';
+import { VendeursShowroom } from './Vendeurs';
 import { anciennete, dateFR, enRetard, groupeAffiche, heureFR, mmss, nomShowroom, pluriel } from './commun';
 
 function resume(v: VisiteLocale) {
@@ -59,6 +60,9 @@ export function Fiche({ showroom: s, reseau, onRetour, onDemarrer, retour = 'Ré
           <span className="itc"><span className="itt">{c.nom}</span><span className="its">{c.fonction}</span></span>
         </div>
       ))}
+
+      <div className="sect">Vendeurs et simulateur</div>
+      <VendeursShowroom showroom_id={s.id} noms={contacts.map((c) => c.nom)} lectureSeule={lectureSeule} />
 
       <div className="sect">Historique des passages</div>
       {!visites.length && <div className="vide" style={{ padding: 20 }}>Aucune visite consignée dans l'outil.</div>}
