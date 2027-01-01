@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { calculerCockpit, type Cockpit } from '../domain/cockpit';
+import type { Compteurs } from '../domain/compteur';
 import type { Pilotage, PresencePilotage } from '../domain/pilotage';
 import { chargerPilotage, chargerPresence } from './pilotage';
 import { lireContacts, lireMeta, lireShowrooms, lireVisites } from './stockage';
@@ -34,12 +35,25 @@ export async function chargerCockpit(jours: number | null, moi: { user_id: strin
   throw new Error(navigator.onLine ? `Cockpit indisponible : ${error?.message ?? 'réponse vide'}` : 'Cockpit indisponible hors connexion.');
 }
 
+/** Compteur anonyme du simulateur ; null tant que la migration n'est pas installée. */
+async function chargerCompteurs(): Promise<Compteurs | null> {
+  if (!supabaseConfigure) return null;
+  const cle = 'daa-simu-compteurs';
+  const { data, error } = await supabase.rpc('simu_compteurs');
+  if (!error && data) {
+    localStorage.setItem(cle, JSON.stringify(data));
+    return data as Compteurs;
+  }
+  return JSON.parse(localStorage.getItem(cle) ?? 'null') as Compteurs | null;
+}
+
 export interface DonneesCockpit {
   jours: number | null;
   choisir: (j: number | null) => void;
   pilotage: Pilotage | null;
   presence: PresencePilotage | null;
   cockpit: Cockpit | null;
+  compteurs: Compteurs | null;
   depuisCache: boolean;
   chargement: boolean;
   erreur: string;
@@ -55,6 +69,7 @@ export function useCockpit(moi: { user_id: string; nom: string; agence: string }
   const [pilotage, setPilotage] = useState<Pilotage | null>(null);
   const [presence, setPresence] = useState<PresencePilotage | null>(null);
   const [cockpit, setCockpit] = useState<Cockpit | null>(null);
+  const [compteurs, setCompteurs] = useState<Compteurs | null>(null);
   const [depuisCache, setDepuisCache] = useState(false);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState('');
@@ -65,15 +80,17 @@ export function useCockpit(moi: { user_id: string; nom: string; agence: string }
     setChargement(true);
     setErreur('');
     try {
-      const [p, pr, c] = await Promise.all([
+      const [p, pr, c, n] = await Promise.all([
         chargerPilotage(j),
         chargerPresence(j).catch(() => null),
         chargerCockpit(j, { user_id, nom, agence }).catch(() => null),
+        chargerCompteurs().catch(() => null),
       ]);
       setPilotage(p.donnees);
       setDepuisCache(p.depuisCache);
       setPresence(pr);
       setCockpit(c);
+      setCompteurs(n);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : 'Pilotage indisponible.');
     } finally {
@@ -86,7 +103,7 @@ export function useCockpit(moi: { user_id: string; nom: string; agence: string }
   return {
     jours,
     choisir: (j) => { localStorage.setItem(CLE_PERIODE, j === null ? 'tout' : String(j)); setJours(j); },
-    pilotage, presence, cockpit, depuisCache, chargement, erreur,
+    pilotage, presence, cockpit, compteurs, depuisCache, chargement, erreur,
     recharger: () => setTour((t) => t + 1),
   };
 }

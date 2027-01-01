@@ -16,6 +16,7 @@ import { dateFR, heureFR, pluriel } from '../commun';
 import { Icone, type NomIcone } from '../icones';
 import { Alertes, ControlePresence, Export, Rapports } from '../Pilotage';
 import { Anneau, BarreObjectif, CourbeCouverture, HistogrammeSemaines, Sparkline } from './graphiques';
+import { UsageSimulateur } from './Simulateur';
 
 export type OngletDirection = 'synthese' | 'couverture' | 'equipe';
 
@@ -238,6 +239,11 @@ export function Synthese({ d }: { d: DonneesCockpit }) {
               <Tuile d={d} icone="calcul" valeur={p.demonstrations} libelle="démonstrations du simulateur" delta={variation(p.demonstrations, pr?.demonstrations)} serie={s.map((x) => x.demos)} />
               <Tuile d={d} icone="message" valeur={p.verbatims} libelle="verbatims collectés" delta={variation(p.verbatims, pr?.verbatims)} serie={s.map((x) => x.verbatims)} />
             </div>
+
+            <Section titre="Simulateur des vendeurs" icone="calcul" droite={periodeLibelle(d.jours)}>
+              {d.compteurs ? <UsageSimulateur c={d.compteurs} jours={d.jours} />
+                : <div className="note">Disponible une fois le compteur installé sur le serveur.</div>}
+            </Section>
 
             {s.length > 1 && (
               <Section titre="Tendance sur 12 semaines" icone="pilotage">

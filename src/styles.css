@@ -410,6 +410,12 @@ button.it:active{border-color:var(--vert);transform:scale(.99)}
 .ck-courbe .ck-axe{padding-left:0}
 .ck-lecture{font-size:12.5px;color:var(--gris);background:var(--sable);border-radius:10px;padding:9px 11px;margin-top:10px;line-height:1.5}
 .ck-lecture b{color:var(--anthracite)}
+.ck-us{margin-top:10px}
+.ck-us .ck-seg{margin-top:0}
+.ck-us-t{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.ck-us-t th{text-align:left;font-weight:600;padding:8px 0;border-bottom:1px solid var(--traitC)}
+.ck-us-t thead th{font-size:11.5px;color:var(--gris)}
+.ck-us-t td,.ck-us-t thead th+th{text-align:right;padding:8px 0 8px 12px;border-bottom:1px solid var(--traitC)}
 
 /* courbe de couverture */
 .ck-courbe svg{display:block;overflow:visible}

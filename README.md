@@ -84,8 +84,8 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 
 ## Simulateur des vendeurs (`/simu/`)
 
-- Application installable distincte, pour les vendeurs des showrooms : Mourabaha Basique uniquement, sans compte,
-  sans appel serveur. Sources dans `simu/`, calcul partagé avec `src/domain/simulateur.ts`.
+- Application installable distincte, pour les vendeurs des showrooms : Mourabaha Basique uniquement, sans compte.
+  Seul appel serveur : le compteur anonyme ci-dessous. Sources dans `simu/`, calcul partagé avec `src/domain/simulateur.ts`.
   `npm run dev:simu` en local ; `npm run build` la construit dans `dist/simu/` après l'application interne.
 - Manifeste, icône et cache propres (`vite.simu.config.ts`). La page `/simulateur` des PLV déjà imprimées est inchangée.
 - Adresse dédiée recommandée : ajouter un domaine `simulateur-….vercel.app` au projet Vercel ; `vercel.json` redirige
@@ -94,6 +94,10 @@ psql -d test -f supabase/tests/00_shim_supabase.sql -f supabase/migrations/20261
 - Barèmes : `src/domain/simulateur.ts`. Aucune date de validité affichée. Marge DAA : `AFFICHER_MARGE` dans `src/domain/simulateur-vendeur.ts`.
 - Envoi au client : term sheet A4 en PDF, dessiné sur le téléphone (`simu/termsheet.ts`, contenu dans `termSheet()`), partagé en pièce jointe.
   Liens et QR codes diffusés : toujours l'adresse publique (`origineDiffusee`), jamais une adresse de déploiement Vercel.
+- Compteur anonyme (`simu/compteur.ts`, `src/domain/compteur.ts`, migration `compteur_simulateur`) : simulations et PDF
+  partagés, par jour et par mois, dans Synthèse du cockpit. Ni vendeur, ni client, ni montant. Un client = une simulation.
+  Compté seulement depuis l'adresse publique (pas en local ni sur les aperçus Vercel). Hors réseau : envoyé plus tard.
+  Test SQL : `supabase/tests/compteur_simulateur.sql`, après la migration et `lot1_regles.sql`.
 - Affichette A5 et cartes de poche avec QR code : `node scripts/supports-qr.mjs <origine> <dossier>`.
 
 ## Contrôle de présence GPS

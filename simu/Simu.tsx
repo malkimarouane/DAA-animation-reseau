@@ -11,7 +11,9 @@ import {
 import { BoutonPartager } from '../src/ecrans/Partage';
 import { Icone } from '../src/ecrans/icones';
 import { cheminSvg, encoderQR } from '../src/outils/qr';
+import { DELAI_LECTURE_MS } from '../src/domain/compteur';
 import { telechargerBlob } from '../src/outils/visuels';
+import { compter } from './compteur';
 import { appareil, installer, navigateurIntegre, ouverteDepuisAccueil, useInstallation, type Appareil } from './installation';
 import { creerTermSheet } from './termsheet';
 
@@ -66,7 +68,10 @@ function Montant({ id, libelle, valeur, onChange }: { id: string; libelle: strin
 }
 
 export function Simu() {
-  const [p, setP] = useState(parametresInitiaux);
+  const [p, modifier] = useState(parametresInitiaux);
+  // seul un geste du vendeur compte : rouvrir l'application sur l'ancienne simulation n'en est pas une
+  const [touche, setTouche] = useState(false);
+  const setP = (f: (v: ParametresSimulation) => ParametresSimulation) => { setTouche(true); modifier(f); };
   const [guide, setGuide] = useState(false);
   const [qr, setQr] = useState(false);
   const [envoi, setEnvoi] = useState(false);
@@ -78,12 +83,17 @@ export function Simu() {
   const lignes = useMemo(() => dureesEligibles(p.segment).map((d) => ligne(p, d)), [p]);
   const r = lignes.find((l) => l.duree === p.duree);
   const valide = simulationValide(p);
+  useEffect(() => {
+    if (!touche || !valide) return;
+    const t = setTimeout(() => compter(p), DELAI_LECTURE_MS);
+    return () => clearTimeout(t);
+  }, [p, touche, valide]);
   // un seul geste : le PDF est créé puis la feuille de partage du téléphone s'ouvre (WhatsApp, e-mail…)
   const envoyer = async () => {
     setEnCours(true);
     try {
       const { pdf } = await creerTermSheet(p, new Date());
-      if (navigator.canShare?.({ files: [pdf] })) await navigator.share({ files: [pdf] });
+      if (navigator.canShare?.({ files: [pdf] })) { await navigator.share({ files: [pdf] }); compter(p, true); }
       else setEnvoi(true);
     } catch (e) {
       // partage refusé (téléphone trop lent, navigateur limité) : l'aperçu permet de partager ou de télécharger
@@ -248,12 +258,13 @@ function EnvoiTermSheet({ p, onFermer }: { p: ParametresSimulation; onFermer: ()
   }, [p]);
 
   const partageable = !!doc && !!navigator.canShare?.({ files: [doc.pdf] });
-  const telecharger = () => { if (doc) { telechargerBlob(doc.pdf.name, doc.pdf); setInfo('PDF téléchargé. Joignez-le à votre message au client.'); } };
+  const telecharger = () => { if (doc) { telechargerBlob(doc.pdf.name, doc.pdf); compter(p, true); setInfo('PDF téléchargé. Joignez-le à votre message au client.'); } };
   const partager = async () => {
     if (!doc) return;
     try {
       // le fichier seul : avec un texte, certaines messageries n'envoient que le texte
       await navigator.share({ files: [doc.pdf] });
+      compter(p, true);
       onFermer();
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) setInfo('Partage impossible sur ce téléphone : téléchargez le PDF.');

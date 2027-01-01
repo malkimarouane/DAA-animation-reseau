@@ -1,6 +1,6 @@
 // « Simulateur DAR AL AMANE » : application installable destinée aux vendeurs des
 // showrooms, servie sous /simu/. Indépendante de l'application interne : manifeste,
-// icône et cache distincts, aucune connexion, aucun appel serveur.
+// icône et cache distincts, aucune connexion. Seul appel serveur : le compteur anonyme.
 // Se construit après l'application interne (voir « build » dans package.json).
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -9,6 +9,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   root: 'simu',
   base: '/simu/',
+  envDir: '..', // .env.production est à la racine du dépôt (adresse du compteur)
   build: { outDir: '../dist/simu', emptyOutDir: true },
   plugins: [
     react(),
